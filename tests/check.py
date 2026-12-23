@@ -80,6 +80,17 @@ for level, kind, script, goal in json.loads(subprocess.check_output(['node', '--
 # Problèmes de dérivés : chaque réponse est recalculée ici, indépendamment du JavaScript
 from math import exp, log, sqrt, erf
 Phi = lambda x: 0.5 * (1 + erf(x / sqrt(2)))
+def margin(p):
+    bal, prev, days = p['n'] * p['IM'], p['F0'], []
+    for close in p['closes']:
+        bal += p['s'] * (close - prev) * p['n'] * p['Q']
+        call = p['n'] * p['IM'] - bal if bal < p['n'] * p['MM'] - 1e-6 else 0
+        bal, prev = bal + call, close
+        days.append((call, bal))
+    return days
+def carry(p):
+    g = 1 + p['r'] / 100
+    return (p['S'] + p['C'] / g ** p['tC'] - p['D'] / g ** p['tD']) * g ** p['T']
 def bisect(fn, lo, hi):
     for _ in range(200):
         m = (lo + hi) / 2
@@ -107,7 +118,12 @@ def macaulay(c, y, n):
 F = {
  'fwd_payoff': lambda p: p['s'] * (p['S'] - p['K']) * p['n'],
  'fwd_value': lambda p: (p['S'] * exp(p['r']/100*p['T']) - p['K']) * exp(-p['r']/100*p['T']),
- 'margin_call': lambda p: (lambda bal: p['n']*p['IM'] - bal if bal < p['n']*p['MM'] else 0)(p['n']*p['IM'] + (p['P2'] - p['F0']) * p['n'] * p['Q']),
+ 'margin_call': lambda p: [c for c in margin(p) if c[0]][0][0],
+ 'margin_bal': lambda p: margin(p)[-1][1],
+ 'n_from_stats': lambda p: p['rho'] * p['sS'] / p['sF'] * p['Qa'] / p['Qc'],
+ 'var_elim': lambda p: 100 * p['rho'] ** 2,
+ 'f_carry': lambda p: carry(p),
+ 'arb_carry': lambda p: abs(p['Fm'] - carry(p)),
  'margin_price': lambda p: bisect(lambda x: p['IM'] + p['s'] * (x - p['F0']) * p['Q'] - p['MM'], 0, 1000),
  'f_simple': lambda p: p['S'] / exp(-p['r']/100*p['T']),
  'f_yield': lambda p: p['S'] * exp(-p['q']/100*p['T']) * exp(p['r']/100*p['T']),

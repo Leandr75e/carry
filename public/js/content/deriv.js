@@ -18,6 +18,8 @@ export const DERIV_UNITS = [
  ["Si le prix s'écarte","F trop cher : emprunte, achète comptant, vends à terme (**cash and carry**). F trop bas : l'inverse, si l'actif s'emprunte."]]},
 {id:"d_couv",nom:"Couverture et ratio optimal",d:4,cards:[
  ["Le risque de base","**Base** = spot − future. Une couverture par future ne supprime pas tout : elle remplace le risque de prix par le risque de base."],
+ ["Dans quel sens se couvrir","Tu **vendras** l'actif : couverture courte, tu vends des futures. Tu l'**achèteras** : couverture longue. Prix net d'une vente couverte : `F₁ + base finale`."],
+ ["Contango, backwardation, roll","**Contango** : futures au-dessus du comptant. **Backwardation** : en dessous. **Rouler** : fermer l'échéance proche et ouvrir la suivante. En contango, le long y perd."],
  ["Ratio de variance minimale","`h* = ρ·σ_S / σ_F`, puis `N* = h*·Q_exposée / Q_contrat`."],
  ["Couvrir des actions","`N = (β − β_cible)·V_portefeuille / V_future`. N positif : on **vend** les contrats."],
  ["Exemple chiffré","σ_S = 3,2 %, σ_F = 4 %, ρ = 0,8 : `h* = 0,64`. Pour 100 000 barils et des contrats de 1 000 : 64 contrats."]]},
@@ -79,6 +81,14 @@ d_portage:[
  [5,"Le **convenience yield** fait que le future d'une matière première est…",["inférieur au coût de portage complet","supérieur au coût de portage complet","toujours égal au cours au comptant","indépendant des coûts de stockage"],"Détenir le physique a une valeur que le future ne donne pas."],
 ],
 d_couv:[
+ [3,"Une compagnie aérienne qui achètera du kérosène dans 3 mois se couvre en…",["achetant des futures","vendant des futures","vendant des calls","achetant des puts"],"Elle craint une hausse : la position longue compense le surcoût."],
+ [4,"Une couverture **courte** profite d'une base (spot − future) qui…",["monte jusqu'au débouclage","baisse jusqu'au débouclage","reste nulle tout du long","change de signe à la fin"],"Prix net de la vente : F₁ + base finale."],
+ [4,"Couvrir du kérosène avec des futures sur gazole, c'est…",["une couverture croisée, avec du risque de base","une couverture parfaite, sans risque résiduel","un arbitrage sans risque entre deux produits","une spéculation qui ajoute toujours du risque"],"Les deux prix sont liés sans être identiques : ρ < 1."],
+ [3,"Un marché à terme est en **contango** quand les échéances lointaines cotent…",["au-dessus du comptant","en dessous du comptant","exactement au comptant","sans aucune liquidité"],"La courbe des futures monte avec l'échéance."],
+ [3,"En **backwardation**, la courbe des futures est…",["décroissante avec l'échéance","croissante avec l'échéance","plate sur toutes les dates","en cloche autour d'un an"],"Souvent le signe d'un convenience yield élevé."],
+ [5,"Long en futures, tu **roules** en contango et le spot ne bouge pas. Tu…",["perds : le contrat suivant est plus cher","gagnes : le contrat suivant est moins cher","ne gagnes ni ne perds rien au roulement","paies seulement des frais, sans effet prix"],"Chaque contrat acheté cher redescend vers le spot."],
+ [4,"**Rouler** une couverture, c'est…",["clore l'échéance proche et ouvrir la suivante","prendre livraison puis racheter le même contrat","doubler les contrats juste avant l'échéance","remplacer les futures par des options d'achat"],"On prolonge la couverture au-delà du contrat en cours."],
+ [4,"À l'échéance, la base d'un future sur le même actif que le spot…",["converge vers zéro","atteint son maximum","vaut le taux sans risque","vaut le coût de stockage"],"Sinon on achèterait le moins cher pour vendre l'autre."],
  [3,"Un producteur de blé qui craint une baisse des prix…",["vend des futures","achète des futures","achète des calls","vend des puts"],"Il gagne sur sa position courte ce qu'il perd sur sa récolte."],
  [4,"Le ratio optimal h* est le plus proche de zéro quand…",["la corrélation spot-future est nulle","la corrélation spot-future vaut un","le future est très liquide","l'échéance est très courte"],"h* = ρ·σ_S/σ_F : sans corrélation, couvrir n'apporte rien."],
  [4,"Le **risque de base** vient de…",["l'écart incertain entre spot et future","la marge initiale demandée au départ","la commission payée à la chambre","la prime de l'option de couverture"],"La base au moment du débouclage n'est pas connue à l'avance."],
@@ -140,6 +150,42 @@ export const Phi = x => { // fonction de répartition normale, précise à 1e-7
 const num = (u, d, k, p, q, a, unit, e, tol) => ({ type: 'num', dom: 'fin', u, d, k, p, q, a, unit, e, tol: tol ?? Math.max(.02, Math.abs(a) * .004), id: 'gen' });
 const side = () => pick([1, -1]), word = s => s > 0 ? 'acheteur (long)' : 'vendeur (short)';
 
+// Compte de marge jour par jour : s = 1 (long) ou −1 (short), marges par contrat
+export function marginPath({ s, n, Q, F0, IM, MM, closes }) {
+  let prev = F0, bal = n * IM;
+  return closes.map(c => {
+    const gain = Math.round(s * (c - prev) * n * Q * 100) / 100, avant = bal + gain;
+    const appel = avant < n * MM ? n * IM - avant : 0;
+    prev = c; bal = avant + appel;
+    return { c, gain, avant, appel, apres: bal };
+  });
+}
+export function hedge(rho, sS, sF, Qa, Qc) {
+  const h = rho * sS / sF;
+  return { h, n: h * Qa / Qc, variance: rho * rho };
+}
+function marginItem(kind) {
+  let p, days;
+  do {
+    const Q = pick([100, 500, 1000]), IM = Q * pick([5, 6]), F0 = ri(60, 120, 5), closes = [];
+    for (let i = 0, c = F0; i < 3; i++) closes.push(c = Math.round((c + ri(-12, 8) / 10) * 10) / 10);
+    p = { s: side(), n: ri(2, 6), Q, F0, IM, MM: IM * .75, closes };
+    days = marginPath(p);
+  } while (days.filter(d => d.appel > 0).length !== 1);
+  const k = days.findIndex(d => d.appel > 0), call = kind === 'margin_call';
+  const e = [`Dépôt : ${p.n} × ${f(p.IM)} = ${f(p.n * p.IM)} € ; seuil de maintenance : ${f(p.n * p.MM)} €.`, ...days.map((d, i) =>
+    `Soir ${i + 1} : ${d.gain >= 0 ? '+' : '−'}${f(Math.abs(d.gain))} → ${f(d.avant)} €${d.appel ? `, sous le seuil : appel de ${f(d.appel)} €, retour à ${f(d.apres)} €` : ''}`)].join('\n');
+  const q = `Tu es **${word(p.s)}** de **${p.n} contrats** de **${f(p.Q)} unités** à **${f(p.F0)} €**. Par contrat : marge initiale **${f(p.IM)} €**, maintenance **${f(p.MM)} €**. Clôtures : **${p.closes.map(c => f(c)).join(' €, ')} €**. ${call ? `Montant de l'appel de marge le soir ${k + 1}, en € ?` : 'Solde du compte après le 3e soir, appels versés, en € ?'}`;
+  return num('d_marge', 4, kind, p, q, call ? days[k].appel : days[2].apres, '€', e, .5);
+}
+// Forward avec coûts de stockage et revenu, en composition annuelle
+function carry() {
+  const S = ri(50, 150, 5), r = ri(3, 8), T = pick([.5, 1, 2]), C = ri(1, 6), D = ri(0, 5), tC = T / 2, tD = T / 2;
+  const U = C / (1 + r / 100) ** tC, I = D / (1 + r / 100) ** tD, F = (S + U - I) * (1 + r / 100) ** T;
+  const enonce = `Actif au comptant : **${S} €**. Stockage : **${C} €** par unité, payé dans **${f(tC)} an**.${D ? ` Revenu : **${D} €** reçu dans **${f(tD)} an**.` : ''} Taux **${r} %** (composition annuelle), échéance **${f(T)} an(s)**.`;
+  const etapes = `1. VA des coûts : ${C} / ${f(1 + r / 100)}^${f(tC)} = ${f(U, 3)}\n2. VA des revenus : ${f(I, 3)}\n3. F = (${S} + ${f(U, 3)} − ${f(I, 3)}) × ${f(1 + r / 100)}^${f(T)} = ${f(F)} €`;
+  return { p: { S, r, T, C, D, tC, tD }, F, enonce, etapes };
+}
 export const DERIV_GEN = [
   // Forwards et futures
   () => { const s = side(), K = ri(80, 120, 5), S = K + ri(-25, 25, 5) || K + 5, n = ri(100, 1000, 100), a = s * (S - K) * n;
@@ -147,8 +193,20 @@ export const DERIV_GEN = [
   () => { const S = ri(80, 130, 5), K = ri(80, 130, 5), r = ri(2, 6), T = pick([.25, .5, .75, 1]), a = S - K * ex(-r / 100 * T);
     return num('d_forward', 4, 'fwd_value', { S, K, r, T }, `Long forward signé à **${K} €**, sans dividende. Le spot vaut **${S} €**, il reste **${f(T)} an**, r = **${r} %** (continu). Valeur du contrat, en € ?`, a, '€', `S − K·e^(−rT) = ${S} − ${K}·e^(−${f(r / 100 * T, 4)}) = ${f(a)} €`, .05); },
   // Appels de marge
-  () => { const F0 = ri(180, 260, 10), n = ri(2, 6), Q = 50, IM = 1000, MM = 750, d1 = -ri(1, 2), d2 = -ri(4, 7), bal = n * IM + (d1 + d2) * n * Q, a = bal < n * MM ? n * IM - bal : 0;
-    return num('d_marge', 3, 'margin_call', { F0, P1: F0 + d1, P2: F0 + d1 + d2, n, Q, IM, MM }, `Long **${n} contrats** de 50 t à **${F0} €/t**. Marge initiale **1 000 €** et maintenance **750 €** par contrat. Clôtures : **${F0 + d1}** puis **${F0 + d1 + d2}**. Montant de l'appel de marge le second soir, en € (0 s'il n'y en a pas) ?`, a, '€', `Solde : ${n * IM} − ${(-d1 - d2) * n * Q} = ${bal} €. Seuil ${n * MM} € : ${a ? `appel de ${n * IM} − ${bal} = ${a} €` : 'pas d’appel'}.`, .5); },
+  () => marginItem('margin_call'),
+  () => marginItem('margin_bal'),
+  // Couverture : chaîne complète h*, contrats, variance éliminée
+  () => { const rho = pick([.7, .75, .8, .85, .9]), sF = ri(60, 95) / 100, sS = ri(40, 90) / 100, Qc = pick([1000, 5000, 42000]), Qa = ri(20, 60) * Qc + ri(0, 9) * Qc / 10;
+    const h = hedge(rho, sS, sF, Qa, Qc);
+    return num('d_couv', 4, 'n_from_stats', { rho, sS, sF, Qa, Qc }, `Tu couvres **${f(Qa)}** unités avec des futures de **${f(Qc)}**. σ_S = **${f(sS)}**, σ_F = **${f(sF)}**, ρ = **${f(rho)}**. Nombre optimal de contrats (arrondi à l'entier) ?`, h.n, 'contrats', `1. h* = ρ·σ_S/σ_F = ${f(rho)} × ${f(sS)} / ${f(sF)} = ${f(h.h, 3)}\n2. N* = h* × ${f(Qa)} / ${f(Qc)} = ${f(h.n, 1)} → ${f(Math.round(h.n), 0)} contrats\n3. Part de variance éliminée : ρ² = ${f(h.variance * 100, 0)} %`, .51); },
+  () => { const rho = pick([.5, .6, .7, .75, .8, .85, .9, .95]), sF = ri(60, 95) / 100, sS = ri(40, 90) / 100, a = rho * rho * 100;
+    return num('d_couv', 3, 'var_elim', { rho }, `Couverture au ratio optimal : σ_S = **${f(sS)}**, σ_F = **${f(sF)}**, ρ = **${f(rho)}**. Quelle part de la variance élimines-tu, en % ?`, a, '%', `La part éliminée est ρ² = ${f(rho)}² = ${f(a)} %. Les volatilités fixent h*, pas cette part.`, .6); },
+  // Coûts de stockage et revenus, composition annuelle
+  () => { const c = carry(); return num('d_portage', 4, 'f_carry', c.p, `${c.enonce} Prix à terme théorique, en € ?`, c.F, '€', c.etapes, .06); },
+  () => { const c = carry(), ecart = pick([-1, 1]) * ri(2, 8), Fm = Math.round(c.F) + ecart, a = Math.abs(Fm - c.F), cher = Fm > c.F;
+    return num('d_portage', 5, 'arb_carry', { ...c.p, Fm }, `${c.enonce} Le marché cote un prix à terme de **${f(Fm)} €**. Monte l'arbitrage : quel profit certain par unité à l'échéance, en € ?`, a, '€', `${c.etapes}\nLe terme est trop ${cher ? 'cher' : 'bas'}. ${cher
+      ? 'Aujourd’hui : emprunter, acheter comptant, financer les coûts, vendre à terme (cash and carry).'
+      : 'Aujourd’hui : vendre ou prêter l’actif détenu, placer le produit et les coûts économisés, acheter à terme (cash and carry inversé).'}\nProfit : |${f(Fm)} − ${f(c.F)}| = ${f(a)} €`, .06); },
   () => { const F0 = ri(50, 90, 5), Q = pick([100, 500, 1000]), IM = Q * pick([4, 5, 6]), MM = IM * .75, s = side(), a = F0 - s * (IM - MM) / Q;
     return num('d_marge', 4, 'margin_price', { F0, Q, IM, MM, s }, `Tu es **${word(s)}** d'un future portant sur **${f(Q)} unités** à **${F0} €**. Marge initiale **${f(IM)} €**, maintenance **${f(MM)} €**. À partir de quel cours du future es-tu appelé ?`, a, '€', `Perte tolérée ${f(IM - MM)} €, soit ${f((IM - MM) / Q)} € par unité : ${F0} ${s > 0 ? '−' : '+'} ${f((IM - MM) / Q)} = ${f(a)}`, .01); },
   // Coût de portage
