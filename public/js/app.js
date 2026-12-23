@@ -41,7 +41,9 @@ function dailySession() {
 }
 function home() {
   const s = S(), t = store.today(), streak = store.liveStreak(), lv = store.level(), c = store.composite();
-  const keys = Object.keys(s.days).sort(), prevKey = keys.at(-2), prev = prevKey ? s.days[prevKey].c : t.o;
+  // seuls les jours réellement joués comptent (ouvrir l'app ne crée pas de bougie)
+  const keys = Object.keys(s.days).filter(k => s.days[k].n > 0 || s.days[k].xp > 0).sort();
+  const prevKey = keys.filter(k => k < store.dkey()).at(-1), prev = prevKey ? s.days[prevKey].c : t.o;
   const delta = c - prev, days = keys.slice(-14).map(k => s.days[k]);
   const q = store.quests(), due = store.dueReviews().length;
   const bt = ITEMS.filter(i => i.dom === 'logic'), daily = bt[store.hash(store.dkey()) % bt.length], dailyDone = s.daily[store.dkey()];
