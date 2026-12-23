@@ -36,7 +36,9 @@ function dailySession() {
   const take = (dom, n) => store.pickItems(i => i.dom === dom && i.type !== 'code' && !ids.has(i.id), n);
   const heavy = ['quant'].includes(S().goal);
   const gen = generate(i => i.d <= Math.round((S().rating[i.dom] - 700) / 150) + 1) || generate(() => true);
-  const list = store.shuffle([...due, ...take('fin', heavy ? 1 : 2), gen, ...take('py', heavy ? 3 : 2), ...take('quant', 1), ...take('logic', 1)]).slice(0, 9);
+  // les révisions dues sont toutes gardées ; seul le neuf est coupé pour tenir en 9
+  const fresh = store.shuffle([...take('fin', heavy ? 1 : 2), gen, ...take('py', heavy ? 3 : 2), ...take('quant', 1), ...take('logic', 1)]);
+  const list = store.shuffle([...due, ...fresh.slice(0, 9 - due.length)]);
   runSession(list, { title: 'Séance du jour', onClose: () => render() });
 }
 function home() {
