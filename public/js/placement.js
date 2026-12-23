@@ -9,6 +9,8 @@ const prior = () => GRID.map(t => Math.exp(-((t - 1100) ** 2) / (2 * 260 ** 2)))
 const mean = post => GRID.reduce((s, t, i) => s + t * post[i], 0) / post.reduce((a, b) => a + b, 0);
 
 export function runPlacement(onDone, onClose) {
+  // test refait : on retient la bougie du jour avant que les réponses ne la déplacent
+  const before = store.state().placed ? { ...store.today() } : null;
   const post = { fin: prior(), py: prior(), quant: prior(), logic: prior() };
   const used = new Set(), ans = { fin: [0, 0], py: [0, 0], quant: [0, 0], logic: [0, 0] };
   const pickNext = () => {
@@ -29,10 +31,9 @@ export function runPlacement(onDone, onClose) {
     onEnd: () => {
       const s = store.state();
       for (const k in post) s.rating[k] = Math.round(mean(post[k]));
-      s.placed = true; s.n = 18;
-      // la première bougie part de la moyenne du marché (1100)
-      const c = store.composite(), t = store.today(); Object.assign(t, { o: 1100, h: Math.max(1100, c), l: Math.min(1100, c), c });
-      store.save(); onDone(ans);
+      s.placed = true;
+      if (!before) s.n = 18; // test refait : les réponses sont déjà comptées, on garde le total
+      store.placementCandle(before); onDone(ans);
     },
   });
 }

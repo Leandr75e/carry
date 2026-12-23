@@ -80,6 +80,14 @@ export function gain(xp) {
 }
 export function count(key, n = 1) { const t = today(); t.q[key] = key === 'combo' ? Math.max(t.q[key] || 0, n) : (t.q[key] || 0) + n; save(); }
 
+// Bougie du jour après le test de niveau. Première fois : elle part de la moyenne du marché (1100).
+// Test refait : `before` (la bougie d'avant le test) garde son ouverture ; haut et bas s'étendent à la clôture.
+export function placementCandle(before) {
+  const c = composite(), b = before || { o: 1100, h: 1100, l: 1100 };
+  Object.assign(today(), { o: b.o, h: Math.max(b.h, c), l: Math.min(b.l, c), c });
+  save();
+}
+
 // XP d'un mini-jeu : pleine pour les 3 premières parties payées du jour, puis 0
 export const GAME_CAP = 3;
 export const playsLeft = key => GAME_CAP - (today().plays?.[key] || 0);

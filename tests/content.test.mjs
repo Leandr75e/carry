@@ -92,3 +92,15 @@ test('mini-jeux : XP pleine 3 fois par jour et par jeu', () => {
   assert.deepEqual([1, 2, 3, 4].map(() => store.gameXp('mm', 40)), [40, 40, 40, 0]);
   assert.equal(store.gameXp('trade', 40), 40);
 });
+
+test('test de niveau refait : la bougie du jour garde son ouverture', () => {
+  store.reset();
+  const s = store.state(), note = v => Object.keys(s.rating).forEach(k => s.rating[k] = v);
+  note(900); store.placementCandle(null);
+  assert.deepEqual([store.today().o, store.today().h, store.today().l, store.today().c], [1100, 1100, 900, 900]);
+  Object.assign(store.today(), { o: 1490, h: 1510, l: 1485, c: 1500 });
+  const before = { ...store.today() };
+  Object.assign(store.today(), { h: 1600, l: 800 }); // mouvements pendant le test
+  note(1200); store.placementCandle(before);
+  assert.deepEqual([store.today().o, store.today().h, store.today().l, store.today().c], [1490, 1510, 1200, 1200]);
+});
