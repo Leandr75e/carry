@@ -65,3 +65,12 @@ test('une carte ne monte de boîte qu\'à son échéance', () => {
   store.answer(q, false);
   assert.equal(s.srs[q.id].box, 0);
 });
+
+test('aucun choix ne se détache par sa longueur', () => {
+  // en dessous de 20 signes (nombres, mots courts) la longueur n'est pas un indice
+  const isoles = mcq.filter(i => i.kind !== 'out').filter(i => {
+    const [a, b] = i.o.map(o => o.length).sort((x, y) => y - x);
+    return a >= 20 && a >= 1.5 * b;
+  });
+  assert.deepEqual(isoles.map(i => i.id), []);
+});

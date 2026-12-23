@@ -31,12 +31,12 @@ comprehensions: [
 [3,"`{k: v for k, v in zip('ab', [1, 2])}` donne…",["{'a': 1, 'b': 2}","[('a',1),('b',2)]","{'ab': [1,2]}","{1: 'a', 2: 'b'}"],"Compréhension de dictionnaire."],
 ],
 objets: [
-[3,"À quoi sert `__init__` ?",["initialiser une instance à sa création","importer un module","détruire l'objet","déclarer les attributs privés accessibles seulement à la classe"],"Le premier paramètre, `self`, est l'instance."],
+[3,"À quoi sert `__init__` ?",["initialiser une instance à sa création","importer un module","détruire l'objet","déclarer les attributs privés de la classe"],"Le premier paramètre, `self`, est l'instance."],
 [3,"Comment attraper proprement une division par zéro ?",["try: ... except ZeroDivisionError: ...","if error: ...","catch (ZeroDivisionError) {}","try: ... else: ..."],"Attrape l'exception précise, évite le `except:` nu."],
 [4,"`a is b` teste…",["que a et b sont le même objet","que a et b ont la même valeur","que a hérite de b","que a est du type b"],"Pour la valeur : `==`. `is` sert surtout avec `None`."],
 ],
 numpy: [
-[3,"Avec `a = np.array([1, 2, 3])`, `a * 2` donne…",["array([2, 4, 6])","array([1, 2, 3, 1, 2, 3])","une erreur","12"],"NumPy vectorise. (Une **liste** × 2 serait répétée.)"],
+[3,"Avec `a = np.array([1, 2, 3])`, `a * 2` donne…",["array([2, 4, 6])","array([1, 2, 3, 1, 2, 3])","une erreur","array([[1, 2, 3], [1, 2, 3]])"],"NumPy vectorise. (Une **liste** × 2 serait répétée.)"],
 [3,"Pour des rendements simples à partir d'un array de prix `p` :",["p[1:] / p[:-1] - 1","p / p.mean()","np.diff(p)","p[:-1] / p[1:] - 1"],"`np.diff` donne les variations en euros, pas en %."],
 [4,"`np.random.default_rng(0).standard_normal(1000)` génère…",["1000 tirages N(0,1) reproductibles","1000 entiers aléatoires valant chacun 0 ou 1","une matrice 1000×1000","des nombres uniformes"],"La graine 0 rend le tirage reproductible."],
 [5,"`cov = np.cov(x, y)` : où est la covariance entre x et y ?",["cov[0, 1]","cov[0, 0]","cov[1, 1]","cov.sum()"],"La diagonale contient les variances (ddof=1)."],
