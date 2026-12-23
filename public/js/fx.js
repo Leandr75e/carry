@@ -36,7 +36,7 @@ export function confetti(n = 130) {
   if (calm()) return;
   const c = document.createElement('canvas'); c.className = 'confetti'; document.body.append(c);
   const x = c.getContext('2d'), W = c.width = innerWidth * 2, H = c.height = innerHeight * 2;
-  const col = ['#FFC93C', '#3EF2B5', '#FF5D8F', '#8B7BFF', '#F4F1FF'];
+  const col = ['#E9C46A', '#2DF5B0', '#FF4D8D', '#B794FF', '#F7F2E6'];
   // des mini chandeliers plutôt que des confettis
   const P = Array.from({ length: n }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .55, vx: (Math.random() - .5) * 28, vy: -Math.random() * 42 - 8, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: col[Math.random() * col.length | 0], s: 8 + Math.random() * 10 }));
   let t = 0;
@@ -56,6 +56,17 @@ export function countUp(el, to, from = 0, ms = 900, fmt = v => Math.round(v).toL
   const t0 = performance.now();
   const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
   el.textContent = fmt(from); requestAnimationFrame(step);
+}
+
+// Récompense : le gain s'envole de l'endroit où l'on vient de toucher
+let tap = null;
+if (typeof addEventListener === 'function') addEventListener('pointerdown', e => { tap = [e.clientX, e.clientY]; }, true);
+export function reward(text, good = true) {
+  if (calm() || typeof document === 'undefined') return;
+  const [x, y] = tap || [innerWidth / 2, innerHeight / 2];
+  const add = cls => { const el = document.createElement('div'); el.className = cls; el.setAttribute('aria-hidden', 'true'); el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.append(el); setTimeout(() => el.remove(), 1200); return el; };
+  if (good) add('halo');
+  add('reward').textContent = text;
 }
 
 export function toast(msg) {

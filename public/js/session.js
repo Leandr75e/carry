@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import { orderOk } from './pool.js';
-import { $, $$, md, esc, sound, confetti, countUp, overlay, toast } from './fx.js';
+import { $, $$, md, esc, sound, confetti, countUp, overlay, toast, reward } from './fx.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 
 const parseNum = s => Number(String(s).replace(/\s/g, '').replace(',', '.').replace('−', '-'));
@@ -121,6 +121,7 @@ export function runSession(items, opts = {}) {
     if (!timeLeft) $('.combo', el).textContent = combo >= 3 ? `×${mult} élan` : '';
     $$('.opt, .buglines button, .bank button, .built button, .numform input, .numform button', main).forEach(b => b.disabled = true);
     celebrate(store.gain(gained));
+    if (good && gained) reward(`+${gained} XP`);
     opts.onAnswer?.(item, good, gained);
 
     let answerTxt = '';

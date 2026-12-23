@@ -167,12 +167,12 @@ function trading() {
       const lo = Math.min(...prices) * .995, hi = Math.max(...prices) * 1.005;
       const X = i => i / 180 * (W - 30), Y = v => H - (v - lo) / (hi - lo) * H;
       x.clearRect(0, 0, W, H);
-      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(139,123,255,.55)'); g.addColorStop(1, 'rgba(139,123,255,0)');
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(233,196,106,.45)'); g.addColorStop(1, 'rgba(233,196,106,0)');
       x.beginPath(); prices.forEach((v, i) => x[i ? 'lineTo' : 'moveTo'](X(i), Y(v)));
-      x.strokeStyle = '#F4F1FF'; x.lineWidth = 4; x.lineJoin = 'round'; x.stroke();
+      x.strokeStyle = '#F7F2E6'; x.lineWidth = 4; x.lineJoin = 'round'; x.stroke();
       x.lineTo(X(prices.length - 1), H); x.lineTo(0, H); x.fillStyle = g; x.fill();
-      x.beginPath(); x.arc(X(prices.length - 1), Y(p), 10, 0, 7); x.fillStyle = '#FFC93C'; x.fill();
-      for (const [i, q] of marks) { x.beginPath(); x.arc(X(i), Y(prices[i]), 9, 0, 7); x.fillStyle = q > 0 ? '#3EF2B5' : q < 0 ? '#FF5D8F' : '#A9A3D9'; x.fill(); }
+      x.beginPath(); x.arc(X(prices.length - 1), Y(p), 10, 0, 7); x.fillStyle = '#E9C46A'; x.fill();
+      for (const [i, q] of marks) { x.beginPath(); x.arc(X(i), Y(prices[i]), 9, 0, 7); x.fillStyle = q > 0 ? '#2DF5B0' : q < 0 ? '#FF4D8D' : '#ABA498'; x.fill(); }
       if (ticks >= 180) {
         const res = Math.round((equity - 1) * 10000) / 100, bh = (p / 100 - 1) * 100;
         endScreen(el, {

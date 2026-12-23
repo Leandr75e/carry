@@ -57,11 +57,11 @@ export const towerStats = () => {
 
 // Avatar géométrique : une silhouette différente par boss
 const avatar = i => {
-  const col = ['#3EF2B5', '#FFC93C', '#8B7BFF', '#FF6C98'][i % 4];
+  const col = ['#2DF5B0', '#E9C46A', '#B794FF', '#FF4D8D'][i % 4];
   const hair = ['M18 30c0-22 44-22 44 0v10l-8-16H26l-8 16Z', 'M20 28c2-18 38-20 40 0l-10-6-22 2Z', 'M16 52V30c0-26 48-26 48 0v22l-8-4V30H24v18Z', 'M22 24h36l-2-10H24Z'][i % 4];
-  return `<svg viewBox="0 0 80 80" class="avatar" aria-hidden="true"><circle cx="40" cy="40" r="39" fill="${col}"/><path d="M12 76c3-18 17-22 28-22s25 4 28 22" fill="#130C4C"/><circle cx="40" cy="36" r="17" fill="#F4F1FF"/><path d="${hair}" fill="#130C4C"/>
-    <path d="${i % 2 ? 'M32 35h6M42 35h6' : 'M34 35h.1M46 35h.1'}" stroke="#130C4C" stroke-width="3.5" stroke-linecap="round"/>${i % 3 === 2 ? '<g fill="none" stroke="#130C4C" stroke-width="1.8"><circle cx="34" cy="35" r="5"/><circle cx="46" cy="35" r="5"/><path d="M39 35h2"/></g>' : ''}
-    <path d="${i > 5 ? 'M35 45h10' : 'M35 44c3 3 7 3 10 0'}" stroke="#130C4C" stroke-width="2" fill="none" stroke-linecap="round"/><path d="m40 56-4 6 4 12 4-12Z" fill="${col}"/></svg>`;
+  return `<svg viewBox="0 0 80 80" class="avatar" aria-hidden="true"><circle cx="40" cy="40" r="39" fill="${col}"/><path d="M12 76c3-18 17-22 28-22s25 4 28 22" fill="#07060B"/><circle cx="40" cy="36" r="17" fill="#F7F2E6"/><path d="${hair}" fill="#07060B"/>
+    <path d="${i % 2 ? 'M32 35h6M42 35h6' : 'M34 35h.1M46 35h.1'}" stroke="#07060B" stroke-width="3.5" stroke-linecap="round"/>${i % 3 === 2 ? '<g fill="none" stroke="#07060B" stroke-width="1.8"><circle cx="34" cy="35" r="5"/><circle cx="46" cy="35" r="5"/><path d="M39 35h2"/></g>' : ''}
+    <path d="${i > 5 ? 'M35 45h10' : 'M35 44c3 3 7 3 10 0'}" stroke="#07060B" stroke-width="2" fill="none" stroke-linecap="round"/><path d="m40 56-4 6 4 12 4-12Z" fill="${col}"/></svg>`;
 };
 
 export function tower(onClose) {
