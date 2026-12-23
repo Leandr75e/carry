@@ -14,12 +14,12 @@ boucles: [
 listes: [
 [2,"Avec `a = [10, 20, 30, 40]`, que vaut `a[1:3]` ?",["[20, 30]","[10, 20, 30]","[20, 30, 40]","[10, 20]"],"Début inclus, fin exclue."],
 [2,"Que vaut `a[-1]` si `a = [1, 2, 3]` ?",["3","1","une erreur","-1"],"Les indices négatifs comptent depuis la fin."],
-[3,"Différence entre `append` et `extend` ?",["append ajoute un seul élément, extend ajoute chaque élément d'un itérable","aucune","extend ne marche que sur les tuples","append renvoie une nouvelle liste"],"`[1].append([2,3])` → `[1, [2, 3]]`."],
+[3,"Différence entre `append` et `extend` ?",["append ajoute un seul élément, extend ajoute chaque élément d'un itérable","aucune","extend ne marche que sur les tuples","append renvoie une nouvelle liste, alors qu'extend modifie la liste existante sur place"],"`[1].append([2,3])` → `[1, [2, 3]]`."],
 ],
 fonctions: [
 [2,"Une fonction sans `return` renvoie…",["None","0","une erreur","une chaîne vide"],"Piège classique : afficher avec print n'est pas renvoyer."],
-[4,"Pourquoi `def f(x, acc=[])` est-il dangereux ?",["la liste par défaut est créée une seule fois et partagée entre les appels","c'est une erreur de syntaxe","acc devient un tuple","la fonction ne peut plus renvoyer"],"Préfère `acc=None` puis `if acc is None: acc = []`."],
-[3,"`*args` dans une signature récupère…",["les arguments positionnels supplémentaires dans un tuple","les arguments nommés dans un dict","le premier argument","un pointeur"],"Les nommés vont dans `**kwargs`."],
+[4,"Pourquoi `def f(x, acc=[])` est-il dangereux ?",["la liste par défaut est créée une seule fois et partagée entre les appels","c'est une erreur de syntaxe : une liste ne peut jamais servir de valeur par défaut d'un paramètre","acc devient un tuple","la fonction ne peut plus renvoyer"],"Préfère `acc=None` puis `if acc is None: acc = []`."],
+[3,"`*args` dans une signature récupère…",["les arguments positionnels supplémentaires dans un tuple","les arguments nommés supplémentaires, rassemblés dans un dictionnaire","le premier argument","un pointeur"],"Les nommés vont dans `**kwargs`."],
 ],
 dicts: [
 [2,"Comment lire `d['x']` sans erreur si la clé peut manquer ?",["d.get('x', 0)","d.x","d['x'] or 0","d.read('x')"],"`d['x'] or 0` lèverait quand même une KeyError."],
@@ -31,14 +31,14 @@ comprehensions: [
 [3,"`{k: v for k, v in zip('ab', [1, 2])}` donne…",["{'a': 1, 'b': 2}","[('a',1),('b',2)]","{'ab': [1,2]}","{1: 'a', 2: 'b'}"],"Compréhension de dictionnaire."],
 ],
 objets: [
-[3,"À quoi sert `__init__` ?",["initialiser une instance à sa création","importer un module","détruire l'objet","définir un attribut privé"],"Le premier paramètre, `self`, est l'instance."],
+[3,"À quoi sert `__init__` ?",["initialiser une instance à sa création","importer un module","détruire l'objet","déclarer les attributs privés accessibles seulement à la classe"],"Le premier paramètre, `self`, est l'instance."],
 [3,"Comment attraper proprement une division par zéro ?",["try: ... except ZeroDivisionError: ...","if error: ...","catch (ZeroDivisionError) {}","try: ... else: ..."],"Attrape l'exception précise, évite le `except:` nu."],
 [4,"`a is b` teste…",["que a et b sont le même objet","que a et b ont la même valeur","que a hérite de b","que a est du type b"],"Pour la valeur : `==`. `is` sert surtout avec `None`."],
 ],
 numpy: [
 [3,"Avec `a = np.array([1, 2, 3])`, `a * 2` donne…",["array([2, 4, 6])","array([1, 2, 3, 1, 2, 3])","une erreur","12"],"NumPy vectorise. (Une **liste** × 2 serait répétée.)"],
 [3,"Pour des rendements simples à partir d'un array de prix `p` :",["p[1:] / p[:-1] - 1","p / p.mean()","np.diff(p)","p[:-1] / p[1:] - 1"],"`np.diff` donne les variations en euros, pas en %."],
-[4,"`np.random.default_rng(0).standard_normal(1000)` génère…",["1000 tirages N(0,1) reproductibles","1000 entiers entre 0 et 1","une matrice 1000×1000","des nombres uniformes"],"La graine 0 rend le tirage reproductible."],
+[4,"`np.random.default_rng(0).standard_normal(1000)` génère…",["1000 tirages N(0,1) reproductibles","1000 entiers aléatoires valant chacun 0 ou 1","une matrice 1000×1000","des nombres uniformes"],"La graine 0 rend le tirage reproductible."],
 [5,"`cov = np.cov(x, y)` : où est la covariance entre x et y ?",["cov[0, 1]","cov[0, 0]","cov[1, 1]","cov.sum()"],"La diagonale contient les variances (ddof=1)."],
 ],
 pandas: [
