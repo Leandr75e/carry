@@ -22,3 +22,15 @@ export function avancement(days, k, ids) {
     return { id, label, n, v: Math.min(v, n), done: v >= n };
   });
 }
+
+// Récompenses cosmétiques, débloquées dans l'ordre : aucun tirage, rien à acheter.
+export const COFFRES = [
+  { type: 'accent', v: 'emeraude', nom: 'Accent émeraude' },
+  { type: 'title', v: 'Chasseur de gamma', nom: 'Titre « Chasseur de gamma »' },
+  { type: 'accent', v: 'saphir', nom: 'Accent saphir' },
+  { type: 'title', v: 'Maître des courbes', nom: 'Titre « Maître des courbes »' },
+  { type: 'accent', v: 'rubis', nom: 'Accent rubis' },
+  { type: 'title', v: 'Desk head', nom: 'Titre « Desk head »' },
+  { type: 'accent', v: 'amethyste', nom: 'Accent améthyste' },
+  { type: 'title', v: 'Légende du pit', nom: 'Titre « Légende du pit »' },
+];

@@ -452,3 +452,9 @@ pre.fill .hole:focus{border-style:solid;outline:none}pre.fill .hole.ok{border-co
 /* objectifs de la semaine */
 .week h2{display:flex;justify-content:space-between;align-items:baseline}.week h2 span{font:700 .95rem var(--disp);color:var(--gold)}
 .week .quests li{padding:7px 0;font-size:.92rem}
+/* couleurs d'accent gagnées au coffre de la semaine */
+:root[data-accent=emeraude]{--gold:#5BE3AE;--gold-d:#1F7A58;--line:rgba(91,227,174,.22);--metal:linear-gradient(180deg,#DCFFF0,#5BE3AE 52%,#2A9C72)}
+:root[data-accent=saphir]{--gold:#7FB4FF;--gold-d:#2F5C99;--line:rgba(127,180,255,.22);--metal:linear-gradient(180deg,#E3F0FF,#7FB4FF 52%,#4279C4)}
+:root[data-accent=rubis]{--gold:#FF8C9E;--gold-d:#96303F;--line:rgba(255,140,158,.22);--metal:linear-gradient(180deg,#FFE4E8,#FF8C9E 52%,#C74C60)}
+:root[data-accent=amethyste]{--gold:#C9A2FF;--gold-d:#6B46A8;--line:rgba(201,162,255,.22);--metal:linear-gradient(180deg,#F1E6FF,#C9A2FF 52%,#8E63CE)}
+.seg.wrap{flex-wrap:wrap;border-radius:22px}.seg.wrap button{flex:1 1 30%}

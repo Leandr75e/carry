@@ -7,6 +7,7 @@ import { runSession, celebrate } from './session.js';
 import { startExam, EXAM_MINUTES } from './exam.js';
 import { composeSession, LENGTHS } from './compose.js';
 import { alternate } from './mix.js';
+import { COFFRES } from './content/semaine.js';
 import { lancerEntretien, DUREE } from './entretien.js';
 import { BLOCS, PALIERS, blocItem, blocById } from './content/blocs.js';
 import { multiItem } from './content/multi.js';
@@ -88,6 +89,7 @@ function home() {
   bindArcade();
   bindEntretien();
   $('#play').onclick = dailySession;
+  $('.week-chest')?.addEventListener('click', weekChest);
   $$('[data-len]', view).forEach(b => b.onclick = () => { s.len = +b.dataset.len; store.save(); sound('tick'); home(); });
   $('.install')?.addEventListener('click', installSheet);
   $('.chest')?.addEventListener('click', chest);
@@ -99,7 +101,21 @@ const flame = () => '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6.5 6 12a6 6 
 function weekCard() {
   const o = store.semaine(), n = o.filter(x => x.done).length;
   return `<section class="week" aria-label="Objectifs de la semaine"><h2>Cette semaine <span>${n}/3</span></h2>
-    <ul class="quests">${o.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.label}</span><em>${x.v}/${x.n}</em><i><u style="width:${x.v / x.n * 100}%"></u></i></li>`).join('')}</ul></section>`;
+    <ul class="quests">${o.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.label}</span><em>${x.v}/${x.n}</em><i><u style="width:${x.v / x.n * 100}%"></u></i></li>`).join('')}</ul>
+    ${store.weekChestReady() ? '<button class="btn chest ready week-chest">Ouvrir le coffre de la semaine</button>' : S().week.claimed ? '<p class="muted">Coffre de la semaine ouvert. Trois nouveaux objectifs lundi.</p>' : '<p class="muted">Les trois réussis ouvrent un coffre : une couleur ou un titre.</p>'}</section>`;
+}
+function weekChest() {
+  const r = store.openWeekChest(); if (!r) return;
+  apparence();
+  const o = overlay(`<div class="reveal"><div class="box"></div><div class="prize"><p>${r.c ? r.c.nom : '+100 bps'}</p><p class="muted">${r.c ? 'En place dès maintenant. Tu peux changer dans Moi.' : 'Tu as déjà toutes les récompenses.'}</p><button class="btn big">Encaisser</button></div></div>`, 'dim');
+  sound('tick'); setTimeout(() => { if (o.isConnected) { o.classList.add('open'); confetti(); sound('win'); } }, 900);
+  $('button', o).onclick = () => { o.close(); render(); };
+}
+const apparence = () => { document.documentElement.dataset.accent = S().cos.accent; };
+function recompenses() {
+  const s = S(), dispo = type => s.cos.got.map(i => COFFRES[i]).filter(c => c?.type === type);
+  const choix = (type, defaut) => `<div class="seg wrap" role="group">${[{ v: '', nom: defaut }, ...dispo(type)].map(c => `<button data-cos="${type}" data-v="${c.v}" class="${s.cos[type] === c.v ? 'on' : ''}" aria-pressed="${s.cos[type] === c.v}">${c.nom.replace(/^(Accent |Titre « )| »$/g, '')}</button>`).join('')}</div>`;
+  return `<section><h2>Récompenses ${s.cos.got.length}/${COFFRES.length}</h2>${s.cos.got.length ? `<p class="muted">Couleur</p>${choix('accent', 'or')}${dispo('title').length ? `<p class="muted">Titre</p>${choix('title', 'aucun')}` : ''}` : '<p class="muted">Ouvre un coffre de la semaine pour débloquer ta première couleur.</p>'}</section>`;
 }
 
 function chest() {
@@ -269,10 +285,11 @@ function heatmap() {
 }
 function me() {
   const s = S(), lv = store.level(), n = s.notif;
-  view.innerHTML = `<header class="top"><h1>${s.name ? esc(s.name) : 'Moi'}</h1><div class="chips"><span class="chip">${lv.name}</span></div></header>
+  view.innerHTML = `<header class="top"><h1>${s.name ? esc(s.name) : 'Moi'}</h1><div class="chips">${s.cos.title ? `<span class="chip gold">${esc(s.cos.title)}</span>` : ''}<span class="chip">${lv.name}</span></div></header>
     <section><h2>Tes cotes</h2><ul class="skills">${Object.entries(store.DOMS).map(([k, nom]) => `<li><span>${nom}</span><b>${Math.round(s.rating[k])}</b><i><u class="${k}" style="width:${Math.max(4, Math.min(100, (s.rating[k] - 700) / 10))}%"></u></i><small>${label(s.rating[k])}</small></li>`).join('')}</ul></section>
     <section><h2>Ton assiduité</h2>${heatmap()}<p class="muted">Série actuelle ${store.liveStreak()} j, record ${s.best} j. ${fmt(s.xp)} XP au total.</p>
       <div class="rows"><button id="put" ${s.puts >= 2 || s.bps < 100 ? 'disabled' : ''}><span><b>Put de protection : ${s.puts}/2</b><small>Couvre ta série si tu manques un jour</small></span><em>100 bps</em></button></div></section>
+    ${recompenses()}
     <section><h2>Badges ${s.badges.length}/${store.BADGES.length}</h2><div class="badges">${store.BADGES.map(b => `<div class="${s.badges.includes(b[0]) ? 'got' : ''}"><i></i><b>${b[1]}</b><small>${b[2]}</small></div>`).join('')}</div></section>
     <section><h2>Fiches ${s.cards.length}/${COLLECTION.length}</h2><div class="fiches">${COLLECTION.map((c, i) => s.cards.includes(i) ? `<button class="fiche"><h3>${c[0]}</h3><code>${esc(c[1])}</code><p>${c[2]}</p></button>` : '<div class="fiche locked" aria-label="Fiche verrouillée">?</div>').join('')}</div></section>
     <section><h2>Rappel quotidien</h2>
@@ -291,6 +308,7 @@ function me() {
       <button class="btn ghost" id="exp">Exporter ma progression</button>
       <button class="btn ghost" id="imp">Importer une progression</button>
       <button class="link danger" id="rst">Tout effacer</button></section>`;
+  $$('[data-cos]', view).forEach(b => b.onclick = () => { s.cos[b.dataset.cos] = b.dataset.v; store.save(); apparence(); sound('tick'); me(); });
   $('#put').onclick = () => { if (store.buyPut()) { sound('ok'); me(); } };
   $$('.fiche:not(.locked)', view).forEach(b => b.onclick = () => { b.classList.toggle('flip'); sound('tick'); });
   $$('[data-h]', view).forEach(b => b.onclick = () => { s.notif.slot = +b.dataset.h; store.save(); notify.sync(); me(); });
@@ -315,11 +333,11 @@ function me() {
   };
   $('#imp').onclick = () => {
     const o = overlay(`<div class="sheet"><h2>Importer</h2><p class="muted">Colle ta sauvegarde. Elle remplace la progression actuelle.</p><textarea rows="6"></textarea><button class="btn big ok">Importer</button><button class="link close">Annuler</button></div>`, 'dim');
-    $('.ok', o).onclick = () => { try { store.importData($('textarea', o).value); o.close(); toast('Progression importée.'); render('home'); } catch { toast('Ce texte n’est pas une sauvegarde Carry.'); } };
+    $('.ok', o).onclick = () => { try { store.importData($('textarea', o).value); o.close(); toast('Progression importée.'); apparence(); render('home'); } catch { toast('Ce texte n’est pas une sauvegarde Carry.'); } };
     $('.close', o).onclick = () => o.close();
   };
   let armed = false;
-  $('#rst').onclick = e => { if (!armed) { armed = true; e.target.textContent = 'Toucher encore pour tout effacer'; return; } notify.disable().finally(() => { store.reset(); onboarding(); }); };
+  $('#rst').onclick = e => { if (!armed) { armed = true; e.target.textContent = 'Toucher encore pour tout effacer'; return; } notify.disable().finally(() => { store.reset(); apparence(); onboarding(); }); };
 }
 
 /* ---------- Première ouverture ---------- */
@@ -367,6 +385,7 @@ store.hooks.day = () => { notify.sync(); navigator.clearAppBadge?.().catch(() =>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S().placed && !$('.overlay')) render(); });
+apparence();
 render('home');
 if (!S().placed) onboarding();
 else { notify.sync(); if (store.dayDone()) navigator.clearAppBadge?.().catch(() => {}); }

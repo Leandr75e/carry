@@ -33,3 +33,15 @@ test('l’avancement additionne les jours de la semaine seulement', () => {
   const days = { '2026-12-27': { q: { seance: 5 } }, '2026-12-28': { q: { seance: 1 } }, '2027-01-03': { q: { seance: 1 } }, '2027-01-04': { q: { seance: 1 } }, '2027-01-01': {} };
   assert.deepEqual(avancement(days, '2026-12-30', ['seance'])[0], { id: 'seance', label: 'Terminer 3 séances', n: 3, v: 2, done: false });
 });
+
+test('coffre de la semaine : une récompense fixe par semaine réussie, sans tirage', async () => {
+  const store = await import('../public/js/store.js');
+  const { COFFRES } = await import('../public/js/content/semaine.js');
+  store.reset();
+  assert.equal(store.weekChestReady(), false);
+  const gagner = () => { store.semaine().forEach(o => store.count(o.id, o.n)); };
+  gagner();
+  assert.equal(store.openWeekChest().c, COFFRES[0]);
+  assert.equal(store.state().cos.accent, 'emeraude');
+  assert.equal(store.openWeekChest(), null, 'une seule fois par semaine');
+});

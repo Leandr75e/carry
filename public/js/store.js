@@ -1,7 +1,7 @@
 import { ITEMS, byId } from './pool.js';
 import { BLOCS, RETOURS, blocItem } from './content/blocs.js';
 import { COLLECTION } from './content/lessons.js';
-import { lundi, tirerObjectifs, avancement } from './content/semaine.js';
+import { lundi, tirerObjectifs, avancement, COFFRES } from './content/semaine.js';
 
 const KEY = 'carry.v1';
 export const DOMS = { fin: 'Finance', py: 'Python', quant: 'Probas', logic: 'Logique' };
@@ -18,7 +18,7 @@ const fresh = () => ({
   rating: { fin: 1100, py: 1100, quant: 1100, logic: 1100 }, n: 0,
   days: {}, seen: {}, srs: {}, units: {}, code: {}, cards: [], badges: [], chests: {}, daily: {},
   records: {}, notif: { slot: 18, on: false },
-  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {}, itv: [],
+  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {}, itv: [], week: null, cos: { got: [], accent: '', title: '' },
 });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = { ...S, ...JSON.parse(raw) }; } catch {}
@@ -232,6 +232,16 @@ export function semaine() {
   const k = lundi(dkey());
   if (S.week?.k !== k) { S.week = { k, ids: tirerObjectifs(k) }; save(); }
   return avancement(S.days, k, S.week.ids);
+}
+
+export const weekChestReady = () => semaine().every(o => o.done) && !S.week.claimed;
+// Le coffre de la semaine débloque la récompense suivante de la liste et la met aussitôt en place
+export function openWeekChest() {
+  if (!weekChestReady()) return null;
+  S.week.claimed = true;
+  const c = COFFRES[S.cos.got.length] || null;
+  if (c) { S.cos.got.push(S.cos.got.length); S.cos[c.type] = c.v; } else S.bps += 100;
+  save(); return { c };
 }
 
 export const BADGES = [
