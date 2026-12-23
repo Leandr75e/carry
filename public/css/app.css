@@ -90,7 +90,7 @@ ul,ol{list-style:none}
 @keyframes pop{40%{transform:translateY(-4px) scale(1.14)}}
 
 .seg{display:flex;gap:4px;background:var(--deep);border-radius:99px;padding:4px;margin-bottom:12px}
-.seg button{flex:1;padding:9px 6px;border-radius:99px;font:650 .86rem var(--disp);color:var(--mut)}
+.seg button{flex:1;min-height:44px;padding:9px 6px;border-radius:99px;font:650 .86rem var(--disp);color:var(--mut)}
 .seg button.on{background:var(--ink);color:var(--deep)}
 
 .path{margin-top:22px}
@@ -131,7 +131,7 @@ u.fin{background:var(--gold)}u.py{background:var(--up)}u.quant{background:var(--
 .fiche.flip{animation:flip .6s}@keyframes flip{to{transform:rotateY(360deg)}}
 .fiche.locked{background:var(--deep);color:var(--mut);font:800 1.8rem var(--disp);border:1.5px dashed var(--line)}
 .form label{display:block;margin-bottom:12px;font-size:.88rem;color:var(--mut)}.form label input,.form label select{display:block;margin-top:4px}
-.form .check{display:flex;justify-content:space-between;align-items:center}.form .check input{width:26px;height:26px;margin:0;accent-color:var(--up)}
+.form .check{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer}.form .check input{width:28px;height:28px;margin:0;accent-color:var(--up)}
 .form .link{display:block;margin:8px auto 0}
 
 /* Plein écran : séances, jeux, leçons */
