@@ -16,11 +16,28 @@ self.addEventListener('fetch', e => {
       const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res;
     }));
   } else if (url.origin === location.origin) {
-    // l'app : réseau d'abord pour les mises à jour, cache hors ligne
-    e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); } return res; })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('/'))));
+    // l'app : réseau d'abord pour les mises à jour ; cache s'il est hors ligne ou trop lent
+    if (req.mode === 'navigate') slow = false;
+    const net = fetch(req).then(res => {
+      if (!res.ok) return res;
+      const copy = res.clone();
+      return caches.open(V).then(c => c.put(req, copy)).then(() => res);
+    });
+    e.waitUntil(net.catch(() => {})); // une réponse tardive met quand même le cache à jour
+    e.respondWith(fromApp(req, net));
   }
 });
+
+// Dès qu'un fichier tarde, le reste du chargement vient du cache : pas d'attente en cascade
+let slow = false;
+async function fromApp(req, net) {
+  const cached = await caches.match(req, { ignoreSearch: true });
+  if (!cached) return net.catch(() => caches.match('/'));
+  if (slow) return cached;
+  let timer;
+  const late = new Promise(r => { timer = setTimeout(() => { slow = true; r(cached); }, 3000); });
+  return Promise.race([net.catch(() => cached), late]).finally(() => clearTimeout(timer));
+}
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch {}
   e.waitUntil(Promise.all([
