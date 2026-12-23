@@ -235,20 +235,26 @@ export const ECONO_GEN = [
 
 /* ---------- Lire une sortie de régression ---------- */
 const g = x => Math.abs(x) >= 100 ? x.toFixed(1) : Math.abs(x) >= 10 ? x.toFixed(2) : x.toFixed(3);
-const pv = p => p.toFixed(3);
+const pv = p => p < .001 ? '<0.001' : p.toFixed(3);
+const egal = p => p < .001 ? '< 0.001' : `= ${p.toFixed(3)}`;
 const col = (s, n) => String(s).padStart(n);
 const ligne = (nom, b, se, df) => `${nom.padEnd(9)}${col(g(b), 8)}${col(g(se), 9)}${col((b / se).toFixed(2), 7)}${col(pv(tPval(b / se, df)), 7)}`;
 const ENTETE = `${''.padEnd(9)}${col('coef', 8)}${col('éc.-type', 9)}${col('t', 7)}${col('p', 7)}`;
-// jeux de données fictifs : y, deux explicatives, ordres de grandeur
+// jeux de données fictifs : y, deux explicatives. Le signe de chaque effet est celui qu'on attend en économie.
 const CAS = [
   { y: 'loyer', x: 'surface', z: 'etage', c: 180, b: 14, b2: 6 },
-  { y: 'ventes', x: 'pub', z: 'prix', c: 90, b: 3.2, b2: 2.1 },
-  { y: 'spread', x: 'levier', z: 'taille', c: 45, b: 18, b2: 7 },
+  { y: 'ventes', x: 'pub', z: 'prix', c: 90, b: 3.2, b2: -2.1 },
+  { y: 'spread', x: 'levier', z: 'taille', c: 45, b: 18, b2: -7 },
   { y: 'salaire', x: 'etudes', z: 'exper', c: 1400, b: 110, b2: 45 },
-  { y: 'conso', x: 'revenu', z: 'taux', c: 12, b: .7, b2: .25 },
+  { y: 'conso', x: 'revenu', z: 'taux', c: 12, b: .7, b2: -.25 },
+];
+// régressions simples à effet négatif, pour que « baisse » soit parfois la bonne réponse
+const CAS_BAISSE = [
+  { y: 'loyer', x: 'distance', c: 900, b: -18 },
+  { y: 'ventes', x: 'prix', c: 300, b: -4.5 },
+  { y: 'conso', x: 'taux', c: 90, b: -1.6 },
 ];
 const alea = (lo, hi) => lo + Math.random() * (hi - lo);
-const signe = () => Math.random() < .5 ? -1 : 1;
 const fort = () => alea(2.8, 6), faible = () => alea(.15, 1.2);
 // l'écart-type est tiré du coefficient obtenu, pour que t = coef / écart-type ait bien l'ordre voulu
 const coef = (b, t) => { const v = +g(b * alea(.7, 1.3)); return { b: v, se: +g(Math.abs(v) / t) }; };
@@ -261,8 +267,8 @@ const r2Min = (ts, df) => Math.max(...ts.map(t => t * t / (t * t + df)));
 
 export const ECONO_SORTIE = {
   e_mco: () => {
-    const cas = pick(CAS), n = pick([40, 60, 120]), s = signe(), t = fort(), x = coef(cas.b, t), c = coef(cas.c, fort());
-    x.b *= s; const R2 = +r2Min([x.b / x.se], n - 2).toFixed(3), v = s > 0 ? 'hausse' : 'baisse', m = f(Math.abs(x.b), 3);
+    const cas = pick(Math.random() < .5 ? CAS : CAS_BAISSE), s = Math.sign(cas.b), n = pick([40, 60, 120]), t = fort(), x = coef(cas.b, t), c = coef(cas.c, fort());
+    const R2 = +r2Min([x.b / x.se], n - 2).toFixed(3), v = s > 0 ? 'hausse' : 'baisse', m = f(Math.abs(x.b), 3);
     const dit = (sens, pc = '') => `${cas.x} +1${pc} : ${cas.y} ${sens} de ${m}${pc ? ' %' : ''}`;
     return sortie('e_mco', 3, 's_mco', { n, x, c }, v, `Que dit le coefficient de \`${cas.x}\` ?`,
       mco(cas, n, R2, [['const', c], [cas.x, x]]), dit(s > 0 ? 'monte' : 'baisse'),
@@ -283,7 +289,7 @@ export const ECONO_SORTIE = {
   e_test: () => {
     const cas = pick(CAS), n = pick([60, 90, 150]), v = pick(['x', 'z', 'deux', 'aucune']);
     const tx = v === 'x' || v === 'deux' ? fort() : faible(), tz = v === 'z' || v === 'deux' ? fort() : faible();
-    const c = coef(cas.c, fort()), x = coef(cas.b, tx), z = coef(cas.b2, tz); x.b *= signe(); z.b *= signe();
+    const c = coef(cas.c, fort()), x = coef(cas.b, tx), z = coef(cas.b2, tz);
     const R2 = +Math.min(.95, r2Min([tx, tz], n - 3) + alea(.01, .15)).toFixed(3);
     const [bonne, autres] = parmiV({ x: `${cas.x} seulement`, z: `${cas.z} seulement`, deux: 'les deux', aucune: 'aucune des deux' }, v);
     return sortie('e_test', 4, 's_test', { n, c, x, z }, v, 'Hors constante, quelles variables sont significatives à 5 % ?',
@@ -294,7 +300,7 @@ export const ECONO_SORTIE = {
     const R2 = +(k * F / (k * F + n - k - 1)).toFixed(3), Fa = (R2 / k) / ((1 - R2) / (n - k - 1)), df = n - 3;
     const borne = Math.sqrt(R2 / (1 - R2) * df), t = () => borne * alea(.25, .7);
     const c = coef(cas.c, fort()), x = coef(cas.b, t()), z = coef(cas.b2, t());
-    const extra = `F(${k}, ${n - k - 1}) = ${Fa.toFixed(2)}   Prob(F) = ${pv(fPval(Fa, k, n - k - 1))}\n`;
+    const extra = `F(${k}, ${n - k - 1}) = ${Fa.toFixed(2)}   Prob(F) ${egal(fPval(Fa, k, n - k - 1))}\n`;
     const [bonne, autres] = parmiV({ utile: 'au moins une pente n’est pas nulle', rien: 'rien ne montre une pente non nulle', toutes: 'toutes les pentes sont non nulles', const: 'la constante du modèle est nulle' }, v);
     return sortie('e_fisher', 4, 's_fisher', { n, k, R2, c, x, z }, v, 'Au seuil de 5 %, que conclure du test de Fisher ?',
       mco(cas, n, R2, [['const', c], [cas.x, x], [cas.z, z]], extra), bonne, autres, 'Prob(F) sous 0,05 : on rejette « toutes les pentes sont nulles », sans dire lesquelles.');
@@ -302,7 +308,7 @@ export const ECONO_SORTIE = {
   e_hetero: () => {
     const cas = pick(CAS), n = pick([100, 200, 300]), v = pick(['hetero', 'homo']), LM = +(v === 'hetero' ? alea(9, 25) : alea(.3, 2.8)).toFixed(2);
     const c = coef(cas.c, fort()), x = coef(cas.b, fort()), z = coef(cas.b2, fort()), R2 = +Math.min(.9, r2Min([x.b / x.se, z.b / z.se], n - 3) + alea(.05, .2)).toFixed(3);
-    const code = `${mco(cas, n, R2, [['const', c], [cas.x, x], [cas.z, z]])}\nBreusch-Pagan : LM = ${LM.toFixed(2)}  p = ${pv(Math.exp(-LM / 2))}`;
+    const code = `${mco(cas, n, R2, [['const', c], [cas.x, x], [cas.z, z]])}\nBreusch-Pagan : LM = ${LM.toFixed(2)}  p ${egal(Math.exp(-LM / 2))}`;
     const [bonne, autres] = parmiV({ hetero: 'passer à des écarts-types robustes', homo: 'garder les écarts-types usuels', biais: 'jeter des coefficients devenus biaisés', r2: 'recalculer un R² devenu faux' }, v);
     return sortie('e_hetero', 5, 's_hetero', { n, LM, c, x, z }, v, 'Que faire au vu du test de Breusch-Pagan ?', code, bonne, autres,
       'H₀ de Breusch-Pagan : variance constante. Si on la rejette, les coefficients restent utilisables mais pas les écarts-types usuels.');

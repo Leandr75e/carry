@@ -306,13 +306,21 @@ E = {
 def verifie(cond, *quoi):
     if not cond:
         errors.append(('économétrie',) + quoi)
+# signe attendu de chaque effet : (variable expliquée, explicative)
+SIGNES = {('loyer', 'surface'): 1, ('loyer', 'etage'): 1, ('loyer', 'distance'): -1, ('ventes', 'pub'): 1, ('ventes', 'prix'): -1,
+          ('spread', 'levier'): 1, ('spread', 'taille'): -1, ('salaire', 'etudes'): 1, ('salaire', 'exper'): 1,
+          ('conso', 'revenu'): 1, ('conso', 'taux'): -1}
+def p_ok(affiche, vraie):
+    return vraie < .001 if affiche == '<0.001' else vraie >= .001 - 1e-9 and abs(affiche - vraie) < .0006
+def petit(x):
+    return x == '<0.001' or x < .05
 def lignes(code):
     """nom -> [coef, écart-type, t, p] pour les lignes d'un tableau MCO"""
     out = {}
     for l in code.split('\n'):
-        m = re.match(r'^(\S+)\s+(-?[\d.]+)\s+([\d.]+)\s+(-?[\d.]+)\s+([\d.]+)$', l)
+        m = re.match(r'^(\S+)\s+(-?[\d.]+)\s+([\d.]+)\s+(-?[\d.]+)\s+(<?[\d.]+)$', l)
         if m:
-            out[m[1]] = [float(x) for x in m.groups()[1:]]
+            out[m[1]] = [x if x[0] == '<' else float(x) for x in m.groups()[1:]]
     return out
 def sortie(it):
     p, v, code, k = it['p'], it['v'], it['code'], it['k']
@@ -320,7 +328,10 @@ def sortie(it):
     if k in ('s_mco', 's_test', 's_fisher', 's_hetero', 's_auto'):
         df = p['n'] - len(tab)
         for nom, (b, se, t, pval) in tab.items():
-            verifie(abs(t - b / se) < .006 and abs(pval - 2 * stats.t.sf(abs(b / se), df)) < .0006, k, 'ligne', nom, b, se, t, pval)
+            verifie(abs(t - b / se) < .006 and p_ok(pval, 2 * stats.t.sf(abs(b / se), df)), k, 'ligne', nom, b, se, t, pval)
+            if nom != 'const':
+                y = re.match(r'MCO : (\S+)', code)[1]
+                verifie((b > 0) == (SIGNES.get((y, nom)) == 1), k, 'signe peu plausible', y, nom, b)
         noms = [n for n in tab if n != 'const']
         R2 = float(re.search(r'R² = ([\d.]+)', code)[1])
         mini = [(tab[n][0]/tab[n][1])**2 / ((tab[n][0]/tab[n][1])**2 + df) for n in noms]
@@ -332,15 +343,17 @@ def sortie(it):
         a, b = adj(p['RA'], p['kA']), adj(p['RB'], p['kB'])
         verifie(v == ('A' if a > b else 'B') and f'{a:.3f}' in code and f'{b:.3f}' in code and p['RB'] > p['RA'], k, v, a, b)
     elif k == 's_test':
-        sig = [tab[n][3] < .05 for n in noms]
+        sig = [petit(tab[n][3]) for n in noms]
         verifie(v == {(True, True): 'deux', (True, False): 'x', (False, True): 'z', (False, False): 'aucune'}[tuple(sig)], k, v, code)
     elif k == 's_fisher':
-        F_, pF = map(float, re.search(r'= ([\d.]+)\s+Prob\(F\) = ([\d.]+)', code).groups())
+        F_, op, pF = re.search(r'= ([\d.]+)\s+Prob\(F\) (<|=) ([\d.]+)', code).groups()
+        F_, pF = float(F_), '<0.001' if op == '<' else float(pF)
         ref = (p['R2'] / p['k']) / ((1 - p['R2']) / (p['n'] - p['k'] - 1))
-        verifie(abs(F_ - ref) < .006 and abs(pF - stats.f.sf(ref, p['k'], p['n'] - p['k'] - 1)) < .0006 and v == ('utile' if pF < .05 else 'rien'), k, v, code)
+        verifie(abs(F_ - ref) < .006 and p_ok(pF, stats.f.sf(ref, p['k'], p['n'] - p['k'] - 1)) and v == ('utile' if petit(pF) else 'rien'), k, v, code)
     elif k == 's_hetero':
-        pval = float(re.search(r'p = ([\d.]+)$', code)[1])
-        verifie(abs(pval - stats.chi2.sf(p['LM'], 2)) < .0006 and v == ('hetero' if pval < .05 else 'homo'), k, v, code)
+        op, pval = re.search(r'p (<|=) ([\d.]+)$', code).groups()
+        pval = '<0.001' if op == '<' else float(pval)
+        verifie(p_ok(pval, stats.chi2.sf(p['LM'], 2)) and v == ('hetero' if petit(pval) else 'homo'), k, v, code)
     elif k == 's_auto':
         d = float(re.search(r'Watson = ([\d.]+)', code)[1])
         verifie(v == ('pos' if d < 1.5 else 'neg' if d > 2.5 else 'non'), k, v, d)
