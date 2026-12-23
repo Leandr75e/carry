@@ -12,11 +12,13 @@ export const DUREE = 11;
 const nombre = s => Number(String(s).replace(/[\s%€°]/g, '').replace(',', '.').replace('−', '-'));
 const champ = (label, ph = label) => `<input inputmode="decimal" autocomplete="off" placeholder="${ph}" aria-label="${label}">`;
 
-export function lancerEntretien(onClose) {
+// famille : ne travailler qu'un point (depuis la page Moi), sans bilan enregistré
+export function lancerEntretien(onClose, famille) {
   const o = overlay('', 'session itv');
   const calculs = tirerCalculs(8), probas = tirerProbas(2);
-  const etapes = [...calculs.slice(0, 4).map(c => ['calcul', c]), ['proba', probas[0]], ['marche', tirerMarche()],
+  const complet = [...calculs.slice(0, 4).map(c => ['calcul', c]), ['proba', probas[0]], ['marche', tirerMarche()],
     ...calculs.slice(4).map(c => ['calcul', c]), ['proba', probas[1]], ['pitch', tirerPitch()]];
+  const etapes = famille ? complet.filter(x => x[0] === famille) : complet;
   const res = { calcul: [], proba: [], marche: 0, pitch: { note: 0, manques: [] } };
   let i = 0, xp = 0, chrono;
   const quitter = () => { clearInterval(chrono); o.close(); celebrate([]); onClose?.(); };
@@ -113,15 +115,17 @@ export function lancerEntretien(onClose) {
 
   function terminer() {
     const b = bilan(res), gagne = store.gameXp('itv', xp), s = store.state();
-    (s.itv ||= []).push({ d: store.dkey(), ...b.scores });
-    s.itv = s.itv.slice(-30); store.count('entretien');
+    if (!famille) {
+      (s.itv ||= []).push({ d: store.dkey(), ...b.scores });
+      s.itv = s.itv.slice(-30); store.count('entretien');
+    }
     o.classList.add('done');
     celebrate(store.gain(gagne));
     confetti(60); sound('win');
-    o.innerHTML = `<main class="summary"><h1>Bilan d’entretien</h1>
-      <ul class="familles">${Object.entries(b.scores).map(([id, v]) => `<li><span>${FAMILLES[id]}</span><b>${Math.round(v * 100)} %</b><i><u style="width:${v * 100}%"></u></i></li>`).join('')}</ul>
-      <h2>À retravailler</h2><ol class="faibles">${b.faibles.map(f => `<li><b>${f.nom}</b><span>${esc(f.conseil)}</span></li>`).join('')}</ol>
-      <p class="muted">${gagne ? `+${gagne} XP` : 'Plafond d’XP des entretiens atteint pour aujourd’hui.'}</p></main><footer><button class="btn big">Terminer</button></footer>`;
+    o.innerHTML = `<main class="summary"><h1>${famille ? 'Point travaillé' : 'Bilan d’entretien'}</h1>
+      <ul class="familles">${Object.entries(b.scores).filter(([id]) => !famille || id === famille).map(([id, v]) => `<li><span>${FAMILLES[id]}</span><b>${Math.round(v * 100)} %</b><i><u style="width:${v * 100}%"></u></i></li>`).join('')}</ul>
+      ${famille ? '' : `<h2>À retravailler</h2><ol class="faibles">${b.faibles.map(f => `<li><b>${f.nom}</b><span>${esc(f.conseil)}</span></li>`).join('')}</ol>`}
+      <p class="muted">${gagne ? `+${gagne} XP` : xp ? 'Plafond d’XP des entretiens atteint pour aujourd’hui.' : 'Pas d’XP cette fois : réessaie pour faire mieux.'}</p></main><footer><button class="btn big">Terminer</button></footer>`;
     $('footer button', o).onclick = quitter;
   }
 
@@ -143,6 +147,6 @@ export function lancerEntretien(onClose) {
     foot.innerHTML = '<button class="btn big go">Entrer</button>';
     $('.go', foot).onclick = () => { sound('tick'); montrer(); };
   }
-  intro();
+  if (famille) montrer(); else intro();
   return o;
 }

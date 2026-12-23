@@ -45,3 +45,13 @@ test('coffre de la semaine : une récompense fixe par semaine réussie, sans tir
   assert.equal(store.state().cos.accent, 'emeraude');
   assert.equal(store.openWeekChest(), null, 'une seule fois par semaine');
 });
+
+test('point faible : le taux le plus bas de la semaine, entretien compris', async () => {
+  const { pointFaible } = await import('../public/js/content/semaine.js');
+  const rating = { fin: 1200, py: 1000, quant: 1100, logic: 1100 };
+  assert.deepEqual(pointFaible({}, [], rating, '2027-01-06'), { type: 'dom', id: 'py', taux: null });
+  const days = { '2027-01-04': { dom: { fin: [2, 6], py: [5, 6], logic: [0, 2] } }, '2027-01-01': { dom: { quant: [0, 9] } } };
+  assert.equal(pointFaible(days, [], rating, '2027-01-06').id, 'fin', 'semaine passée et petits effectifs ignorés');
+  const itv = [{ d: '2027-01-05', calcul: .5, proba: 1, marche: 0, pitch: .5 }];
+  assert.deepEqual(pointFaible(days, itv, rating, '2027-01-06'), { type: 'itv', id: 'marche', taux: 0 });
+});

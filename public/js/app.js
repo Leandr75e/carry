@@ -7,7 +7,8 @@ import { runSession, celebrate } from './session.js';
 import { startExam, EXAM_MINUTES } from './exam.js';
 import { composeSession, LENGTHS } from './compose.js';
 import { alternate } from './mix.js';
-import { COFFRES } from './content/semaine.js';
+import { COFFRES, pointFaible } from './content/semaine.js';
+import { FAMILLES } from './content/bilan.js';
 import { lancerEntretien, DUREE } from './entretien.js';
 import { BLOCS, PALIERS, blocItem, blocById } from './content/blocs.js';
 import { multiItem } from './content/multi.js';
@@ -276,6 +277,33 @@ function sandbox() {
 }
 
 /* ---------- Moi ---------- */
+const COULEURS = { fin: '#E9C46A', // fixe : l'accent choisi ne doit pas confondre deux domaines
+  py: 'var(--up)', quant: 'var(--vio)', logic: 'var(--down)' };
+function courbes() {
+  const s = S(), jours = Object.keys(s.days).filter(k => s.days[k].r && k >= store.addDays(store.dkey(), -30)).sort();
+  if (jours.length < 2) return '<p class="muted">Tes courbes apparaissent après deux jours joués.</p>';
+  const vals = jours.flatMap(k => Object.values(s.days[k].r)), lo = Math.min(...vals) - 20, hi = Math.max(...vals) + 20;
+  const x = i => 4 + i * 312 / (jours.length - 1), y = v => 116 - (v - lo) / (hi - lo) * 112;
+  return `<svg class="courbes" viewBox="0 0 320 120" role="img" aria-label="Cote par domaine sur 30 jours">${Object.keys(store.DOMS).map(d => `<polyline fill="none" stroke="${COULEURS[d]}" stroke-width="2.5" stroke-linejoin="round" points="${jours.map((k, i) => `${x(i)},${y(s.days[k].r[d])}`).join(' ')}"/>`).join('')}</svg>
+    <p class="legende">${Object.entries(store.DOMS).map(([d, n]) => `<span><i style="background:${COULEURS[d]}"></i>${n}</span>`).join('')}</p>`;
+}
+function historiqueEntretiens() {
+  const l = (S().itv || []).slice(-8);
+  if (!l.length) return '<p class="muted">Pas encore d’entretien. Le premier bilan s’affichera ici.</p>';
+  return `<ul class="histo">${Object.entries(FAMILLES).map(([id, n]) => `<li><span>${n}</span><em aria-label="Scores : ${l.map(x => Math.round(x[id] * 100) + ' %').join(', ')}">${l.map(x => `<i style="height:${Math.max(6, x[id] * 100)}%"></i>`).join('')}</em><b>${Math.round(l.at(-1)[id] * 100)} %</b></li>`).join('')}</ul>`;
+}
+function faiblesse() {
+  const s = S(), f = pointFaible(s.days, s.itv || [], s.rating, store.dkey());
+  const nom = f.type === 'dom' ? store.DOMS[f.id] : FAMILLES[f.id];
+  return `<section class="faible"><h2>Ton point faible de la semaine</h2><p><b>${nom}</b>${f.taux === null ? ' : ta cote la plus basse' : ` : ${Math.round(f.taux * 100)} % de réussite`}.</p><button class="btn" id="travailler" data-type="${f.type}" data-id="${f.id}">M’entraîner</button></section>`;
+}
+// lance l'exercice qui correspond au point faible
+function travailler(type, id) {
+  const onClose = () => render();
+  if (type === 'itv') return lancerEntretien(onClose, id);
+  const pool = store.pickItems(i => i.dom === id && i.type !== 'code', id === 'py' ? 6 : 8);
+  runSession(id === 'py' ? [...pool, ...store.nextBlocs(1)] : pool, { title: `Entraînement ${store.DOMS[id]}`, onClose });
+}
 function heatmap() {
   const s = S(), today = new Date(), offset = (today.getDay() + 6) % 7, cells = [];
   for (let i = 15 * 7 + offset; i >= 0; i--) {
@@ -288,6 +316,9 @@ function me() {
   const s = S(), lv = store.level(), n = s.notif;
   view.innerHTML = `<header class="top"><h1>${s.name ? esc(s.name) : 'Moi'}</h1><div class="chips">${s.cos.title ? `<span class="chip gold">${esc(s.cos.title)}</span>` : ''}<span class="chip">${lv.name}</span></div></header>
     <section><h2>Tes cotes</h2><ul class="skills">${Object.entries(store.DOMS).map(([k, nom]) => `<li><span>${nom}</span><b>${Math.round(s.rating[k])}</b><i><u class="${k}" style="width:${Math.max(4, Math.min(100, (s.rating[k] - 700) / 10))}%"></u></i><small>${label(s.rating[k])}</small></li>`).join('')}</ul></section>
+    ${faiblesse()}
+    <section><h2>Ta progression</h2>${courbes()}</section>
+    <section><h2>Tes entretiens</h2>${historiqueEntretiens()}</section>
     <section><h2>Ton assiduité</h2>${heatmap()}<p class="muted">Série actuelle ${store.liveStreak()} j, record ${s.best} j. ${fmt(s.xp)} XP au total.</p>
       <div class="rows"><button id="put" ${s.puts >= 2 || s.bps < 100 ? 'disabled' : ''}><span><b>Gels de série : ${s.puts}/2</b><small>Un jour manqué en consomme un. Un gagné tous les 7 jours d’affilée.</small></span><em>100 bps</em></button></div></section>
     ${recompenses()}
@@ -309,6 +340,7 @@ function me() {
       <button class="btn ghost" id="exp">Exporter ma progression</button>
       <button class="btn ghost" id="imp">Importer une progression</button>
       <button class="link danger" id="rst">Tout effacer</button></section>`;
+  $('#travailler').onclick = e => { sound('tick'); travailler(e.currentTarget.dataset.type, e.currentTarget.dataset.id); };
   $$('[data-cos]', view).forEach(b => b.onclick = () => { s.cos[b.dataset.cos] = b.dataset.v; store.save(); apparence(); sound('tick'); me(); });
   $('#put').onclick = () => { if (store.buyPut()) { sound('ok'); me(); } };
   $$('.fiche:not(.locked)', view).forEach(b => b.onclick = () => { b.classList.toggle('flip'); sound('tick'); });

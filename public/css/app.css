@@ -120,7 +120,7 @@ ul,ol{list-style:none}
 .skills b{font:800 1.15rem var(--disp);text-align:right}
 .skills i{grid-column:1/-1;height:10px;background:var(--deep);border-radius:9px;overflow:hidden}
 .skills small{color:var(--mut)}
-u.fin{background:var(--gold)}u.py{background:var(--up)}u.quant{background:var(--vio)}u.logic{background:var(--down)}
+u.fin{background:#E9C46A}u.py{background:var(--up)}u.quant{background:var(--vio)}u.logic{background:var(--down)}
 .heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;margin-bottom:10px}
 .heat i{aspect-ratio:1;border-radius:3px;background:var(--deep)}.heat .h1{background:#54431B}.heat .h2{background:#9C7D33}.heat .h3{background:var(--gold)}
 .badges{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;text-align:center}
@@ -459,3 +459,9 @@ pre.fill .hole:focus{border-style:solid;outline:none}pre.fill .hole.ok{border-co
 :root[data-accent=amethyste]{--gold:#C9A2FF;--gold-d:#6B46A8;--line:rgba(201,162,255,.22);--metal:linear-gradient(180deg,#F1E6FF,#C9A2FF 52%,#8E63CE)}
 .seg.wrap{flex-wrap:wrap;border-radius:22px}.seg.wrap button{flex:1 1 30%}
 .gel{margin:10px 0;padding:11px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--vio);font-size:.92rem}
+/* page Moi : courbes, historique d'entretien, point faible */
+.courbes{width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px}
+.legende{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:.85rem;color:var(--mut)}.legende i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.histo{list-style:none;padding:0;display:grid;gap:10px}.histo li{display:grid;grid-template-columns:1fr 110px 52px;gap:10px;align-items:end;font-size:.9rem}
+.histo em{display:flex;gap:3px;align-items:flex-end;height:30px}.histo em i{flex:1;max-width:11px;background:var(--gold);border-radius:3px 3px 0 0}.histo b{text-align:right;font-variant-numeric:tabular-nums}
+.faible .btn{width:100%}.faible p{margin-bottom:4px}

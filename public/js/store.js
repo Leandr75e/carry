@@ -123,6 +123,9 @@ export function answer(item, ok) {
     S.rating[dom] = Math.min(1900, Math.max(700, r + K * ((ok ? 1 : 0) - p)));
     S.n++; t.n++; if (ok) t.ok++;
     t.c = composite(); t.h = Math.max(t.h, t.c); t.l = Math.min(t.l, t.c);
+    // pour la page Moi : cote de chaque domaine et réussites du jour
+    t.r = Object.fromEntries(Object.entries(S.rating).map(([k, v]) => [k, Math.round(v)]));
+    const c = ((t.dom ||= {})[dom] ||= [0, 0]); if (ok) c[0]++; c[1]++;
     if (ok) { count('correct'); if (dom === 'py') count('py'); if (dom === 'logic') count('brain'); }
   }
   if (!gen && !item.bloc) { // les blocs ont leur propre calendrier

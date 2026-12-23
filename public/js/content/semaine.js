@@ -34,3 +34,15 @@ export const COFFRES = [
   { type: 'accent', v: 'amethyste', nom: 'Accent améthyste' },
   { type: 'title', v: 'Légende du pit', nom: 'Titre « Légende du pit »' },
 ];
+
+// Point faible de la semaine : le plus bas taux de réussite parmi les domaines (5 réponses au moins)
+// et les familles d'entretien passées cette semaine. Sans données : le domaine à la cote la plus basse.
+export function pointFaible(days, itv, rating, k) {
+  const semaine = joursSemaine(k), tot = {};
+  for (const d of semaine) for (const [dom, [ok, n]] of Object.entries(days[d]?.dom || {})) { const t = (tot[dom] ||= [0, 0]); t[0] += ok; t[1] += n; }
+  const cands = Object.entries(tot).filter(([, [, n]]) => n >= 5).map(([id, [ok, n]]) => ({ type: 'dom', id, taux: ok / n }));
+  const dernier = itv.filter(x => semaine.includes(x.d)).at(-1);
+  if (dernier) for (const id of ['calcul', 'proba', 'marche', 'pitch']) cands.push({ type: 'itv', id, taux: dernier[id] });
+  if (!cands.length) return { type: 'dom', id: Object.keys(rating).sort((a, b) => rating[a] - rating[b])[0], taux: null };
+  return cands.sort((a, b) => a.taux - b.taux)[0];
+}
