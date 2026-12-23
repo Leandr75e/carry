@@ -3,6 +3,7 @@ import { orderOk } from './pool.js';
 import { $, $$, md, esc, sound, confetti, countUp, overlay, toast, reward } from './fx.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 import { byGame } from './arcade/catalog.js';
+import { PALIERS } from './content/blocs.js';
 
 const parseNum = s => Number(String(s).replace(/\s/g, '').replace(',', '.').replace('−', '-'));
 const fr = x => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: 3 });
@@ -41,7 +42,7 @@ export function runSession(items, opts = {}) {
     $('.progress i', el).style.width = (done / total * 100) + '%';
     foot.className = ''; foot.innerHTML = '';
     main.scrollTop = 0;
-    const label = item.type === 'game' ? 'Mini-jeu' : item.type === 'open' ? 'Réponse rédigée' : item.type === 'multi' ? 'Calcul en étapes' : { fin: 'Finance', py: 'Python', quant: 'Probas et stats', logic: 'Brainteaser' }[item.dom];
+    const label = item.bloc ? `Bloc Python : ${PALIERS[item.step]}` : item.type === 'game' ? 'Mini-jeu' : item.type === 'open' ? 'Réponse rédigée' : item.type === 'multi' ? 'Calcul en étapes' : { fin: 'Finance', py: 'Python', quant: 'Probas et stats', logic: 'Brainteaser' }[item.dom];
     const head = `<div class="meta"><span class="tag ${item.dom}">${label}</span><span class="diff" aria-label="Difficulté ${item.d} sur 6">${'<b></b>'.repeat(item.d)}${'<i></i>'.repeat(6 - item.d)}</span></div>`;
     let body = '';
     if (item.type === 'mcq') {
@@ -64,6 +65,11 @@ export function runSession(items, opts = {}) {
       body = `<p class="context">${md(item.q)}</p><ol class="steps-multi" aria-live="polite"></ol>`;
     } else if (item.type === 'game') {
       body = `<h2>Pause jeu : ${byGame[item.game].nom}</h2><p>${byGame[item.game].sub.replace(/([^.!?])$/, '$1.')} Niveau ${item.level}.</p><button class="btn big play-game">Jouer</button>`;
+    } else if (item.type === 'fill') {
+      let n = 0;
+      const code = item.code.split('___').map(esc).reduce((h, part) => h + `<input class="hole" data-n="${n}" aria-label="Trou ${++n}" size="6" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">` + part);
+      body = `<h2>Complète les trous</h2><p class="bloc-nom">${md(item.t)}</p><pre class="code fill">${code}</pre>
+        <div class="tokens" role="group" aria-label="Jetons">${store.shuffle([...item.tokens]).map(t => `<button type="button">${esc(t)}</button>`).join('')}</div><button class="btn check" disabled>Valider</button>`;
     } else if (item.type === 'code') {
       body = `<h2>${md(item.t)}</h2><p>${md(item.p)}</p>${editorHTML(item.s)}
         <div class="row"><button class="btn run">Lancer les tests</button><button class="link hint">Indice</button></div><div class="output" aria-live="polite"></div>`;
@@ -151,6 +157,24 @@ export function runSession(items, opts = {}) {
         next();
       } });
     };
+    if (item.type === 'fill') {
+      const holes = $$('.hole', main), check = $('.check', main);
+      let cur = holes[0];
+      const clean = v => v.replace(/\s/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+      const sync = () => { holes.forEach(h => h.size = Math.max(6, h.value.length + 1)); check.disabled = holes.some(h => !h.value.trim()); };
+      holes.forEach(h => { h.onfocus = () => cur = h; h.oninput = sync; });
+      // un jeton remplit le trou choisi, puis passe au trou vide suivant
+      $$('.tokens button', main).forEach(b => b.onclick = () => {
+        cur.value = b.textContent; sound('tick'); sync();
+        cur = holes.find(h => !h.value.trim()) || cur;
+      });
+      check.onclick = () => {
+        const bad = holes.filter((h, k) => !item.blanks[k].some(a => clean(a) === clean(h.value)));
+        holes.forEach(h => { h.classList.add(bad.includes(h) ? 'ko' : 'ok'); h.readOnly = true; });
+        check.remove(); $$('.tokens button', main).forEach(b => b.disabled = true);
+        resolve(!bad.length);
+      };
+    }
     if (item.type === 'code') {
       const ta = bindEditor(main), out = $('.output', main), run = $('.run', main);
       let tries = 0;
@@ -192,6 +216,7 @@ export function runSession(items, opts = {}) {
       if (item.type === 'num') answerTxt = `<p>Réponse : <strong>${answerFr(item)}</strong></p>`;
       if (item.type === 'multi' && skipped) answerTxt = item.steps.map((st, n) => `<p>${n + 1}. <strong>${answerFr(st)}</strong> : ${md(st.e)}</p>`).join('');
       if (item.type === 'open' && skipped) answerTxt = `<p>${md(item.model)}</p>`;
+      if (item.type === 'fill') answerTxt = `<p>Réponses : ${item.blanks.map((b, k) => `${k + 1}. <code>${esc(b[0])}</code>`).join('  ')}</p>`;
       if (item.type === 'order') answerTxt = `<pre class="code">${esc(item.lines.join('\n'))}</pre>`;
       if (item.type === 'code') answerTxt = `<pre class="code">${esc(item.sol)}</pre>`;
       if (skipped && item.type === 'mcq') $(`.opt[data-k="0"]`, main).classList.add('ok');

@@ -1,4 +1,5 @@
 import { ITEMS, byId } from './pool.js';
+import { BLOCS, RETOURS, blocItem } from './content/blocs.js';
 import { COLLECTION } from './content/lessons.js';
 
 const KEY = 'carry.v1';
@@ -16,7 +17,7 @@ const fresh = () => ({
   rating: { fin: 1100, py: 1100, quant: 1100, logic: 1100 }, n: 0,
   days: {}, seen: {}, srs: {}, units: {}, code: {}, cards: [], badges: [], chests: {}, daily: {},
   records: {}, notif: { slot: 18, on: false },
-  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15,
+  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {},
 });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = { ...S, ...JSON.parse(raw) }; } catch {}
@@ -102,7 +103,8 @@ export function gameXp(key, xp) {
 // ne touche ni la cote, ni les compteurs : renvoie false pour ne pas donner d'XP non plus.
 export function answer(item, ok) {
   const dom = item.dom, r = S.rating[dom], t = today(), gen = item.id === 'gen';
-  const replay = !gen && !!(t.seen?.[item.id] || (item.type === 'code' && S.code[item.id]));
+  const replay = !gen && !!(t.seen?.[item.id] || (item.type === 'code' && !item.bloc && S.code[item.id]));
+  if (item.bloc) blocResult(item, ok);
   if (!gen) (t.seen ||= {})[item.id] = 1;
   const guess = item.type === 'mcq' ? 1 / item.o.length : 0;
   const p = guess + (1 - guess) / (1 + 10 ** (((item.r || 700 + item.d * 150) - r) / 400));
@@ -113,7 +115,7 @@ export function answer(item, ok) {
     t.c = composite(); t.h = Math.max(t.h, t.c); t.l = Math.min(t.l, t.c);
     if (ok) { count('correct'); if (dom === 'py') count('py'); if (dom === 'logic') count('brain'); }
   }
-  if (!gen) {
+  if (!gen && !item.bloc) { // les blocs ont leur propre calendrier
     S.seen[item.id] = Date.now();
     const card = S.srs[item.id];
     // Répétition espacée (boîtes de Leitner)
@@ -127,6 +129,27 @@ export function answer(item, ok) {
   if (item.type === 'code' && ok) S.code[item.id] = true;
   save();
   return !replay;
+}
+// Blocs Python : step = palier atteint (0 à 3) ; au palier « écrire », retour à J+1, J+3, J+7, J+16
+export function blocState(id) { return S.blocs?.[id] || { step: 0, box: 0, due: '' }; }
+function blocResult({ bloc, step }, ok) {
+  const b = { ...blocState(bloc) };
+  if (step < 3) { if (ok && step === b.step) b.step = step + 1; }
+  else if (!ok) { b.box = 0; b.due = addDays(dkey(), 1); }
+  else if (!b.due || b.due <= dkey()) { // réécrire avant l'échéance n'avance pas le calendrier
+    b.due = b.box < RETOURS.length ? addDays(dkey(), RETOURS[b.box]) : '9999-12-31';
+    b.box = Math.min(RETOURS.length, b.box + 1);
+  }
+  b.seen = dkey();
+  (S.blocs ||= {})[bloc] = b;
+}
+// Bloc à proposer : d'abord ceux à réécrire, puis celui en cours, puis un nouveau
+export function nextBlocs(n = 1) {
+  const today = dkey(), st = b => blocState(b.id);
+  const due = BLOCS.filter(b => st(b).due && st(b).due <= today);
+  const encours = BLOCS.filter(b => st(b).seen && !st(b).due).sort((a, b) => st(b).step - st(a).step);
+  const neufs = BLOCS.filter(b => !st(b).seen);
+  return [...due, ...encours, ...neufs].slice(0, n).map(b => blocItem(b.id, st(b).step));
 }
 export const dueReviews = () => Object.entries(S.srs).filter(([id, c]) => c.due <= dkey() && byId[id]).map(([id]) => byId[id]);
 

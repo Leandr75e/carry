@@ -7,6 +7,7 @@ import { runSession, celebrate } from './session.js';
 import { startExam, EXAM_MINUTES } from './exam.js';
 import { composeSession, LENGTHS } from './compose.js';
 import { alternate } from './mix.js';
+import { BLOCS, PALIERS, blocItem, blocById } from './content/blocs.js';
 import { multiItem } from './content/multi.js';
 import { GAMES, startGame } from './games.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
@@ -200,11 +201,26 @@ const ART = {
 };
 
 /* ---------- Atelier Python ---------- */
+function blocsList() {
+  const today = store.dkey();
+  return `<section><h2>Blocs à écrire de mémoire</h2><ul class="blocs">${BLOCS.map(b => {
+    const st = store.blocState(b.id), written = !!st.box, due = st.due && st.due <= today;
+    const done = written ? 4 : st.step;
+    const info = due ? 'À réécrire aujourd’hui' : written ? (st.due === '9999-12-31' ? 'Acquis' : `Retour le ${st.due.slice(8)}/${st.due.slice(5, 7)}`) : `Palier suivant : ${PALIERS[st.step].toLowerCase()}`;
+    return `<li><button data-bloc="${b.id}" class="${due ? 'due' : ''}"><span><b>${b.nom}</b><small>${info}</small></span><em aria-label="${done} paliers sur 4">${[0, 1, 2, 3].map(k => `<i class="${k < done ? 'on' : ''}"></i>`).join('')}</em></button></li>`;
+  }).join('')}</ul></section>`;
+}
+// Un palier réussi enchaîne sur le suivant
+function runBloc(id) {
+  const st = store.blocState(id), first = st.step;
+  runSession([blocItem(id, first)], { title: blocById[id].nom, total: 4 - first, next: (it, good) => good && it.step < 3 ? blocItem(id, it.step + 1) : null, onClose: () => render() });
+}
 function code() {
   const s = S(), list = ITEMS.filter(i => i.type === 'code').sort((a, b) => a.d - b.d);
   const next = list.find(c => !s.code[c.id] && c.r >= s.rating.py - 250) || list.find(c => !s.code[c.id]);
   const units = TRACKS.find(t => t.id === 'py').units;
   view.innerHTML = `<header class="top"><h1>Atelier Python</h1></header>
+    ${blocsList()}
     <p class="muted">Ton code tourne vraiment, sur ton téléphone. ${Object.keys(s.code).length} exercice${Object.keys(s.code).length > 1 ? 's' : ''} réussi${Object.keys(s.code).length > 1 ? 's' : ''} sur ${list.length}.</p>
     ${next ? `<button class="btn play" id="next"><span><b>Exercice suivant : ${next.t}</b><small>Choisi selon ta cote Python (${Math.round(s.rating.py)})</small></span></button>` : ''}
     <button class="btn ghost" id="sandbox">Ouvrir le bac à sable</button>
@@ -212,6 +228,7 @@ function code() {
   const open = id => runSession([byId[id]], { title: 'Exercice', onClose: () => render() });
   $('#next')?.addEventListener('click', () => open(next.id));
   $$('[data-c]', view).forEach(b => b.onclick = () => open(b.dataset.c));
+  $$('[data-bloc]', view).forEach(b => b.onclick = () => { sound('tick'); runBloc(b.dataset.bloc); });
   $('#sandbox').onclick = sandbox;
 }
 function sandbox() {

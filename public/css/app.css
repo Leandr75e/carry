@@ -422,3 +422,13 @@ textarea.answer{width:100%;background:var(--deep);color:var(--ink);border:1.5px 
 .context{line-height:1.5;padding:12px 14px;border-radius:16px;background:var(--card);border-left:3px solid var(--gold)}
 .steps-multi{list-style:none;padding:0;margin:14px 0 0}.steps-multi li{margin-bottom:16px}.steps-multi li>p{margin-bottom:8px}
 .steps-multi li.ok .given{color:var(--up)}.steps-multi li.ko .given{color:var(--down)}
+/* blocs Python : liste, trous et jetons */
+.blocs{list-style:none;padding:0;display:grid;gap:8px;margin-bottom:8px}
+.blocs button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;text-align:left;padding:12px 16px;border-radius:16px;background:var(--card);border:1.5px solid var(--line)}
+.blocs button.due{border-color:var(--gold)}.blocs b{display:block}.blocs small{display:block;color:var(--mut)}
+.blocs em{display:flex;gap:4px;flex:none}.blocs em i{width:9px;height:22px;border-radius:4px;background:var(--card2)}.blocs em i.on{background:var(--up)}
+pre.fill{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.8;font-size:13px}
+pre.fill .hole{display:inline-block;width:auto;margin:0 2px;font:600 16px var(--mono);background:var(--card2);color:var(--ink);border:1.5px dashed var(--gold);border-radius:8px;padding:4px 6px;min-height:36px;max-width:100%}
+pre.fill .hole:focus{border-style:solid;outline:none}pre.fill .hole.ok{border-color:var(--up)}pre.fill .hole.ko{border-color:var(--down)}
+.tokens{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tokens button{min-height:44px;min-width:44px;padding:8px 14px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font:600 14px var(--mono)}
+.bloc-nom{color:var(--mut);margin:-6px 0 10px}
