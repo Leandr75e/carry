@@ -8,12 +8,15 @@ const parseNum = s => Number(String(s).replace(/\s/g, '').replace(',', '.').repl
 const fr = x => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: 3 });
 const answerFr = it => `${Number(it.a).toLocaleString('fr-FR', { maximumFractionDigits: it.unit === 'contrats' ? 0 : it.tol < .005 ? 4 : 2 })} ${it.unit || ''}`;
 
+// Pendant une séance, les annonces attendent le bilan : un bandeau masquerait la question.
+const pending = [];
 export function celebrate(events) {
   for (const e of events) {
-    if (e.type === 'day') { confetti(); sound('win'); toast(`<strong>Journée validée.</strong> Série : ${e.streak} jour${e.streak > 1 ? 's' : ''}${e.used ? ` (${e.used} put exercé)` : ''}.`); store.hooks.day?.(); }
-    if (e.type === 'level') { confetti(); toast(`<strong>Promotion :</strong> tu passes ${e.name}.`); }
+    if (e.type === 'day') { confetti(); sound('win'); pending.push(`<strong>Journée validée.</strong> Série : ${e.streak} jour${e.streak > 1 ? 's' : ''}${e.used ? ` (${e.used} put exercé)` : ''}.`); store.hooks.day?.(); }
+    if (e.type === 'level') { confetti(); pending.push(`<strong>Promotion :</strong> tu passes ${e.name}.`); }
   }
-  store.checkBadges().forEach((b, i) => setTimeout(() => toast(`<strong>Badge débloqué :</strong> ${b[1]}`), 900 + i * 700));
+  store.checkBadges().forEach(b => pending.push(`<strong>Badge débloqué :</strong> ${b[1]}`));
+  if (!document.querySelector('.overlay.session:not(.done)')) pending.splice(0).forEach((m, i) => setTimeout(() => toast(m), i * 900));
 }
 
 /* items : liste ; opts : {title, kind, onEnd, timer, next(results) pour le mode adaptatif, total} */
@@ -22,7 +25,7 @@ export function runSession(items, opts = {}) {
   const total = opts.total || items.length;
   let i = 0, combo = 0, xp = 0, ok = 0, done = 0, timeLeft = opts.timer || 0, clock;
   const r0 = { ...store.state().rating }, c0 = store.composite();
-  const quit = () => { clearInterval(clock); el.close(); opts.onClose?.(); };
+  const quit = () => { clearInterval(clock); el.close(); celebrate([]); opts.onClose?.(); };
 
   el.innerHTML = `<header class="bar"><button class="x" aria-label="Quitter">✕</button>
     <div class="progress"><i></i></div><span class="combo" aria-live="polite"></span></header><main></main><footer></footer>`;
@@ -206,7 +209,8 @@ export function runSession(items, opts = {}) {
     if (!el.isConnected) return;
     if (opts.kind === 'lesson' && done && ok / done >= .6) store.count('lesson');
     opts.onEnd?.({ ok, done, xp });
-    if (opts.silent) { el.close(); return; }
+    if (opts.silent) { el.close(); celebrate([]); return; }
+    el.classList.add('done');
     celebrate([]);
     const s = store.state(), c1 = store.composite(), pct = done ? Math.round(ok / done * 100) : 0;
     if (pct >= 80 && done >= 4) { confetti(); sound('win'); }

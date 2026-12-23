@@ -18,7 +18,7 @@ export function startExam(onClose) {
   const el = overlay(`<header class="bar"><button class="x" aria-label="Abandonner">✕</button><div class="progress"><i></i></div><span class="combo clock"></span></header><main></main><footer></footer>`, 'session exam');
   const main = $('main', el), foot = $('footer', el), clock = $('.clock', el);
   let i = 0, armed = 0, done = false;
-  const quit = () => { clearInterval(timer); el.close(); onClose?.(); };
+  const quit = () => { clearInterval(timer); el.close(); celebrate([]); onClose?.(); };
   $('.x', el).onclick = () => {
     if (done || Date.now() - armed < 3000) return quit();
     armed = Date.now(); toast('Touche encore ✕ pour abandonner la copie.');
@@ -67,6 +67,7 @@ export function startExam(onClose) {
     graded.forEach(g => { if (!g.blank) store.answer(g.it, g.good); });
     (store.state().exams ||= []).push({ date: store.dkey(), note, total: items.length, min: used });
     store.save();
+    el.classList.add('done');
     celebrate(store.gain(note * 8));
     const fautes = {};
     graded.filter(g => !g.good).forEach(g => fautes[g.it.u] = (fautes[g.it.u] || 0) + 1);
