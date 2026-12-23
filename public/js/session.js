@@ -2,9 +2,11 @@ import * as store from './store.js';
 import { orderOk } from './pool.js';
 import { $, $$, md, esc, sound, confetti, countUp, overlay, toast, reward } from './fx.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
+import { byGame } from './arcade/catalog.js';
 
 const parseNum = s => Number(String(s).replace(/\s/g, '').replace(',', '.').replace('−', '-'));
 const fr = x => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+const answerFr = it => `${Number(it.a).toLocaleString('fr-FR', { maximumFractionDigits: it.unit === 'contrats' ? 0 : it.tol < .005 ? 4 : 2 })} ${it.unit || ''}`;
 
 export function celebrate(events) {
   for (const e of events) {
@@ -36,7 +38,7 @@ export function runSession(items, opts = {}) {
     $('.progress i', el).style.width = (done / total * 100) + '%';
     foot.className = ''; foot.innerHTML = '';
     main.scrollTop = 0;
-    const label = { fin: 'Finance', py: 'Python', quant: 'Probas et stats', logic: 'Brainteaser' }[item.dom];
+    const label = item.type === 'game' ? 'Mini-jeu' : item.type === 'open' ? 'Réponse rédigée' : item.type === 'multi' ? 'Calcul en étapes' : { fin: 'Finance', py: 'Python', quant: 'Probas et stats', logic: 'Brainteaser' }[item.dom];
     const head = `<div class="meta"><span class="tag ${item.dom}">${label}</span><span class="diff" aria-label="Difficulté ${item.d} sur 6">${'<b></b>'.repeat(item.d)}${'<i></i>'.repeat(6 - item.d)}</span></div>`;
     let body = '';
     if (item.type === 'mcq') {
@@ -52,14 +54,21 @@ export function runSession(items, opts = {}) {
       const mixed = store.shuffle(item.lines.map((_, k) => k));
       body = `<h2>${md(item.t)} : remets les lignes dans l'ordre.</h2><ol class="built" aria-label="Ton programme"></ol>
         <div class="bank">${mixed.map(k => `<button data-k="${k}">${esc(item.lines[k])}</button>`).join('')}</div><button class="btn check" disabled>Valider l'ordre</button>`;
+    } else if (item.type === 'open') {
+      body = `<h2>${md(item.q)}</h2><textarea class="answer" rows="6" placeholder="Réponds comme en entretien, en quelques phrases." aria-label="Ta réponse"></textarea>
+        <button class="btn reveal-model">Voir le corrigé</button><div class="model" aria-live="polite"></div>`;
+    } else if (item.type === 'multi') {
+      body = `<p class="context">${md(item.q)}</p><ol class="steps-multi" aria-live="polite"></ol>`;
+    } else if (item.type === 'game') {
+      body = `<h2>Pause jeu : ${byGame[item.game].nom}</h2><p>${byGame[item.game].sub}. Niveau ${item.level}.</p><button class="btn big play-game">Jouer</button>`;
     } else if (item.type === 'code') {
       body = `<h2>${md(item.t)}</h2><p>${md(item.p)}</p>${editorHTML(item.s)}
         <div class="row"><button class="btn run">Lancer les tests</button><button class="link hint">Indice</button></div><div class="output" aria-live="polite"></div>`;
     }
     main.innerHTML = `<div class="q">${head}${body}</div>`;
-    const skip = item.type === 'code' ? 'Voir la solution' : 'Je ne sais pas';
+    const skip = item.type === 'code' ? 'Voir la solution' : item.type === 'game' ? 'Passer le jeu' : 'Je ne sais pas';
     foot.innerHTML = `${item.h && item.type !== 'code' ? '<button class="link hint">Indice</button>' : '<span></span>'}<button class="link skip">${skip}</button>`;
-    $('.skip', foot).onclick = () => resolve(false, true);
+    $('.skip', foot).onclick = () => item.type === 'game' ? pass() : resolve(false, true);
     $$('.hint', el).forEach(b => b.onclick = () => toast(md(item.h)));
 
     if (item.type === 'mcq') $$('.opt', main).forEach(b => b.onclick = () => {
@@ -95,6 +104,50 @@ export function runSession(items, opts = {}) {
         resolve(good);
       };
     }
+    if (item.type === 'open') $('.reveal-model', main).onclick = e => {
+      e.target.remove(); $('.answer', main).blur(); $('.answer', main).readOnly = true;
+      const box = $('.model', main);
+      box.innerHTML = `<h3>Corrigé type</h3><p>${md(item.model)}</p><h3>Coche ce que ta réponse contenait</h3>
+        ${item.points.map(p => `<label class="point"><input type="checkbox"><span>${md(p)}</span></label>`).join('')}<button class="btn big grade">Je me note</button>`;
+      $('.grade', box).onclick = () => {
+        const n = $$('input:checked', box).length;
+        $$('input', box).forEach(x => x.disabled = true); $('.grade', box).remove();
+        resolve(n >= Math.ceil(item.points.length * 2 / 3), false, 1, `<p>${n} point${n > 1 ? 's' : ''} sur ${item.points.length}.</p>`);
+      };
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    if (item.type === 'multi') {
+      const list = $('.steps-multi', main);
+      let k = 0, right = 0;
+      const ask = () => {
+        const st = item.steps[k], li = document.createElement('li');
+        li.innerHTML = `<p><b>${k + 1}.</b> ${md(st.q)}</p><form class="numform"><button type="button" class="pm" aria-label="Changer le signe">±</button>
+          <input inputmode="decimal" autocomplete="off" placeholder="Ta réponse" aria-label="Étape ${k + 1}"><span>${st.unit}</span><button class="btn">Valider</button></form>`;
+        list.append(li);
+        const inp = $('input', li);
+        $('.pm', li).onclick = () => { inp.value = inp.value.startsWith('-') ? inp.value.slice(1) : '-' + inp.value; inp.focus(); };
+        $('form', li).onsubmit = e => {
+          e.preventDefault(); if (inp.value.trim() === '') return;
+          const v = parseNum(inp.value); if (Number.isNaN(v)) return toast('Entre un nombre, par exemple 12,5.');
+          const good = Math.abs(v - st.a) <= st.tol + 1e-9; if (good) right++;
+          inp.blur(); li.className = good ? 'ok' : 'ko';
+          li.querySelector('form').outerHTML = `<p class="given">${good ? '✓' : '✗'} Ta réponse : ${esc(inp.value)}. Attendu : <strong>${answerFr(st)}</strong></p><p class="muted">${md(st.e)}</p>`;
+          sound(good ? 'ok' : 'bad');
+          if (++k < item.steps.length) { ask(); list.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+          else resolve(right === item.steps.length, false, 1, `<p>${right} étape${right > 1 ? 's' : ''} sur ${item.steps.length}.</p>`);
+        };
+      };
+      ask();
+    }
+    if (item.type === 'game') $('.play-game', main).onclick = async () => {
+      const { launch } = await import('./arcade/career.js');
+      let stars = null;
+      launch(item.game, item.level, { onStars: n => stars = Math.max(stars ?? 0, n), onClose: () => {
+        if (stars === null) return; // quitté avant la fin : on peut relancer ou passer
+        done++; if (stars) ok++;
+        next();
+      } });
+    };
     if (item.type === 'code') {
       const ta = bindEditor(main), out = $('.output', main), run = $('.run', main);
       let tries = 0;
@@ -109,13 +162,20 @@ export function runSession(items, opts = {}) {
     }
   }
 
-  function resolve(good, skipped = false, factor = 1) {
+  function next(item, good) {
+    i++;
+    if (opts.next && done < total) items.push(opts.next(item, good));
+    show();
+  }
+  function pass() { done++; next(); }
+
+  function resolve(good, skipped = false, factor = 1, note = '') {
     const item = items[i];
     const fresh = store.answer(item, good); done++;
     if (fresh) combo = good ? combo + 1 : 0; // une question déjà jouée ne touche pas à l'élan
     if (good) { ok++; if (fresh) store.count('combo', combo); }
     const mult = combo >= 5 ? 2 : combo >= 3 ? 1.5 : 1;
-    const gained = !fresh || opts.noXp ? 0 : good ? Math.round((6 + item.d * 3) * mult * factor * (item.type === 'code' ? 2 : 1)) : (skipped ? 0 : 2);
+    const gained = !fresh || opts.noXp ? 0 : good ? Math.round((6 + item.d * 3) * mult * factor * (item.type === 'code' || item.type === 'multi' ? 2 : 1)) : (skipped ? 0 : 2);
     xp += gained;
     sound(good ? 'ok' : 'bad', combo);
     if (!timeLeft) $('.combo', el).textContent = combo >= 3 ? `×${mult} élan` : '';
@@ -126,7 +186,9 @@ export function runSession(items, opts = {}) {
 
     let answerTxt = '';
     if (!good) {
-      if (item.type === 'num') answerTxt = `<p>Réponse : <strong>${Number(item.a).toLocaleString('fr-FR', { maximumFractionDigits: item.unit === 'contrats' ? 0 : item.tol < .005 ? 4 : 2 })} ${item.unit || ''}</strong></p>`;
+      if (item.type === 'num') answerTxt = `<p>Réponse : <strong>${answerFr(item)}</strong></p>`;
+      if (item.type === 'multi' && skipped) answerTxt = item.steps.map((st, n) => `<p>${n + 1}. <strong>${answerFr(st)}</strong> : ${md(st.e)}</p>`).join('');
+      if (item.type === 'open' && skipped) answerTxt = `<p>${md(item.model)}</p>`;
       if (item.type === 'order') answerTxt = `<pre class="code">${esc(item.lines.join('\n'))}</pre>`;
       if (item.type === 'code') answerTxt = `<pre class="code">${esc(item.sol)}</pre>`;
       if (skipped && item.type === 'mcq') $(`.opt[data-k="0"]`, main).classList.add('ok');
@@ -134,13 +196,9 @@ export function runSession(items, opts = {}) {
     }
     foot.className = 'feedback ' + (good ? 'ok' : 'ko');
     foot.innerHTML = `<div class="fb"><h3>${good ? ['Exécuté.', 'Dans le mille.', 'Bien joué.', 'Propre.'][done % 4] : skipped ? 'La voici.' : 'Pas tout à fait.'}<span>${gained ? `+${gained} XP` : !fresh ? 'Déjà joué' : opts.noXp ? 'Plafond du jour' : ''}</span></h3>
-      ${answerTxt}${item.fix && item.type === 'bug' ? `<p>Correction : <code>${esc(item.fix.trim())}</code></p>` : ''}${item.e ? `<p>${md(item.e)}</p>` : ''}</div>
+      ${note}${answerTxt}${item.fix && item.type === 'bug' ? `<p>Correction : <code>${esc(item.fix.trim())}</code></p>` : ''}${item.e ? `<p>${md(item.e)}</p>` : ''}</div>
       <button class="btn big next">Continuer</button>`;
-    $('.next', foot).onclick = () => {
-      i++;
-      if (opts.next && done < total) items.push(opts.next(item, good));
-      show();
-    };
+    $('.next', foot).onclick = () => next(item, good);
   }
 
   function finish() {

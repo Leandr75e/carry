@@ -26,3 +26,22 @@ export function buildExam(gens, mcqs, units, rnd = Math.random) {
   nums.forEach((it, i) => { out.push(it); if (i % 2 === 1 && qcm.length) out.push(qcm.shift()); });
   return out.concat(qcm);
 }
+
+// Liste finie : on réordonne pour ne jamais enchaîner plus de deux QCM (gen dépanne s'il ne reste que des QCM).
+export function alternate(list, gen) {
+  const rest = [...list], out = [];
+  let run = 0;
+  while (rest.length) {
+    const m = rest.filter(i => i.type === 'mcq').length;
+    // s'il reste beaucoup de QCM, on en place tant qu'il y a des séparateurs devant eux
+    let k = run < 2 && m > 2 * (rest.length - m) ? rest.findIndex(i => i.type === 'mcq') : 0;
+    if (run >= 2 && (k = rest.findIndex(i => i.type !== 'mcq')) < 0) {
+      const g = gen?.();
+      if (g) { out.push(g); run = 0; continue; }
+      k = 0;
+    }
+    const [it] = rest.splice(k, 1);
+    out.push(it); run = it.type === 'mcq' ? run + 1 : 0;
+  }
+  return out;
+}

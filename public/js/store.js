@@ -16,7 +16,7 @@ const fresh = () => ({
   rating: { fin: 1100, py: 1100, quant: 1100, logic: 1100 }, n: 0,
   days: {}, seen: {}, srs: {}, units: {}, code: {}, cards: [], badges: [], chests: {}, daily: {},
   records: {}, notif: { slot: 18, on: false },
-  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [],
+  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15,
 });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = { ...S, ...JSON.parse(raw) }; } catch {}
@@ -106,7 +106,7 @@ export function answer(item, ok) {
   if (!gen) (t.seen ||= {})[item.id] = 1;
   const guess = item.type === 'mcq' ? 1 / item.o.length : 0;
   const p = guess + (1 - guess) / (1 + 10 ** (((item.r || 700 + item.d * 150) - r) / 400));
-  const K = Math.max(14, 48 - S.n / 6);
+  const K = Math.max(14, 48 - S.n / 6) * (item.type === 'open' ? .5 : 1); // auto-évaluation : moitié moins de poids
   if (!replay) {
     S.rating[dom] = Math.min(1900, Math.max(700, r + K * ((ok ? 1 : 0) - p)));
     S.n++; t.n++; if (ok) t.ok++;

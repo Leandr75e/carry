@@ -5,6 +5,9 @@ import { generate } from './content/gen.js';
 import { $, $$, md, esc, sound, confetti, countUp, overlay, toast, candles } from './fx.js';
 import { runSession, celebrate } from './session.js';
 import { startExam, EXAM_MINUTES } from './exam.js';
+import { composeSession, LENGTHS } from './compose.js';
+import { alternate } from './mix.js';
+import { multiItem } from './content/multi.js';
 import { GAMES, startGame } from './games.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 import { runPlacement, label } from './placement.js';
@@ -35,15 +38,10 @@ function render(to = tab) {
 }
 
 /* ---------- Aujourd'hui ---------- */
+const sessionLength = () => LENGTHS.includes(S().len) ? S().len : 15;
 function dailySession() {
-  const due = store.shuffle(store.dueReviews()).slice(0, 3), ids = new Set(due.map(i => i.id));
-  const take = (dom, n) => store.pickItems(i => i.dom === dom && i.type !== 'code' && !ids.has(i.id), n);
-  const heavy = ['quant'].includes(S().goal);
-  const gen = generate(i => i.d <= Math.round((S().rating[i.dom] - 700) / 150) + 1) || generate(() => true);
-  // les révisions dues sont toutes gardées ; seul le neuf est coupé pour tenir en 9
-  const fresh = store.shuffle([...take('fin', heavy ? 1 : 2), gen, ...take('py', heavy ? 3 : 2), ...take('quant', 1), ...take('logic', 1)]);
-  const list = store.shuffle([...due, ...fresh.slice(0, 9 - due.length)]);
-  runSession(list, { title: 'Séance du jour', onClose: () => render() });
+  const len = sessionLength();
+  runSession(composeSession(len, S().goal), { title: `Séance de ${len} min`, onClose: () => render() });
 }
 function home() {
   const s = S(), t = store.today(), streak = store.liveStreak(), lv = store.level(), c = store.composite();
@@ -69,7 +67,8 @@ function home() {
     </section>
     <button class="btn play" id="play">
       <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" class="v" style="stroke-dasharray:${pct * 113} 113"/></svg>
-      <span><b>${store.dayDone() ? 'Encore une séance' : 'Lancer la séance du jour'}</b><small>${store.dayDone() ? 'Journée validée. Le reste est du bonus.' : `${t.xp} / ${s.dailyGoal} XP pour garder ta série`}</small></span></button>
+      <span><b>${store.dayDone() ? 'Encore' : 'Séance de'} ${sessionLength()} min</b><small>${store.dayDone() ? 'Journée validée. Le reste est du bonus.' : `${t.xp} / ${s.dailyGoal} XP pour garder ta série`}</small></span></button>
+    <div class="seg lengths" role="group" aria-label="Durée de la séance">${LENGTHS.map(m => `<button data-len="${m}" class="${m === sessionLength() ? 'on' : ''}" aria-pressed="${m === sessionLength()}">${m} min</button>`).join('')}</div>
     ${towerCard()}
     ${exam !== null && exam >= 0 ? `<p class="exam"><b>J−${exam}</b> avant tes examens</p>` : ''}
     <section><h2>Objectifs du jour</h2>
@@ -84,6 +83,7 @@ function home() {
   countUp($('.big', view), c, c - delta);
   bindArcade();
   $('#play').onclick = dailySession;
+  $$('[data-len]', view).forEach(b => b.onclick = () => { s.len = +b.dataset.len; store.save(); sound('tick'); home(); });
   $('.install')?.addEventListener('click', installSheet);
   $('.chest')?.addEventListener('click', chest);
   $('#brain').onclick = () => runSession([daily], { title: 'Brainteaser du jour', onAnswer: (_, ok, xp) => { if (!s.daily[store.dkey()]) { s.daily[store.dkey()] = ok ? 'ok' : 'ko'; store.save(); if (ok) celebrate(store.gain(40 - xp)); } }, onClose: () => render() });
@@ -109,11 +109,12 @@ function installSheet() {
 const domOf = t => TRACKS.find(x => x.id === t)?.dom || t;
 function unitItems(tr, u) {
   const dom = domOf(tr);
-  const pool = store.pickItems(i => i.dom === dom && i.u === u && i.type !== 'code', 7, 0);
+  const pool = store.pickItems(i => i.dom === dom && i.u === u && i.type !== 'code' && i.type !== 'open', 7, 0);
+  const extra = [multiItem(i => i.dom === dom && i.u === u), ...store.pickItems(i => i.dom === dom && i.u === u && i.type === 'open', 1, 0)].filter(Boolean);
   const gens = [];
   for (let k = 0; k < 2; k++) { const g = generate(i => i.dom === dom && i.u === u); if (g) gens.push(g); }
   const codes = store.pickItems(i => i.dom === dom && i.u === u && i.type === 'code', 3, 0).filter(c => !S().code[c.id]).slice(0, 1);
-  return [...store.shuffle([...pool.slice(0, gens.length ? 5 : 6), ...gens]), ...codes];
+  return [...alternate(store.shuffle([...pool.slice(0, gens.length ? 5 : 6), ...gens]), () => generate(i => i.dom === dom && i.u === u)), ...extra, ...codes];
 }
 function lesson(tr, unit) {
   let i = 0;

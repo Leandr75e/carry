@@ -28,6 +28,7 @@ export function shell(game, level, ctx) {
   };
   el.finish = (stars, { title, lines = [], tip = '' }) => {
     el.stop(); el.combo.textContent = '';
+    ctx.onStars?.(stars);
     const r = store.arcadeResult(`${game}:${level}`, stars, ctx.daily);
     celebrate(store.gain(r.xp));
     if (stars === 3) confetti(); sound(stars ? 'win' : 'bad');

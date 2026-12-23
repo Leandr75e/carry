@@ -1,0 +1,62 @@
+// Séances de 5, 15 et 30 minutes : formats alternés, les dérivés en colonne vertébrale.
+import * as store from './store.js';
+import { generate } from './content/gen.js';
+import { multiItem } from './content/multi.js';
+import { unlocked } from './arcade/catalog.js';
+import { alternate } from './mix.js';
+
+export const LENGTHS = [5, 15, 30];
+// fix : bug à repérer ou lignes à remettre en ordre ; code : écrire seul
+export const PLAN = {
+  5: { mcq: 2, num: 2, fix: 1, open: 1, multi: 0, code: 0, game: 0 },
+  15: { mcq: 4, num: 3, multi: 1, open: 1, fix: 2, code: 1, game: 1 },
+  30: { mcq: 7, num: 5, multi: 2, open: 3, fix: 3, code: 2, game: 1 },
+};
+const GAMES = ['structure', 'arbitrage', 'kelly', 'arret', 'paires'];
+const isDeriv = it => !!it.u?.startsWith('d_');
+
+export function gameStep(rnd = Math.random) {
+  const a = store.state().arcade, open = [];
+  for (const game of GAMES) for (const level of [1, 2, 3])
+    if (unlocked(a, game, level) && (a[`${game}:${level}`] || 0) < 3) { open.push({ game, level }); break; }
+  const g = open.length ? open[Math.floor(rnd() * open.length)] : { game: GAMES[Math.floor(rnd() * GAMES.length)], level: 3 };
+  return { type: 'game', dom: 'fin', d: 3, id: 'gen', ...g };
+}
+
+export function composeSession(minutes, goal = '') {
+  const plan = PLAN[minutes] || PLAN[15], rating = store.state().rating;
+  const due = store.shuffle(store.dueReviews()).slice(0, minutes === 5 ? 1 : minutes === 15 ? 3 : 5);
+  const taken = new Set(due.map(i => i.id)), list = [...due];
+  const near = it => it.d <= Math.round((rating[it.dom] - 700) / 150) + 1;
+  const kind = it => it.type === 'bug' || it.type === 'order' ? 'fix' : it.type;
+  const need = k => Math.max(0, plan[k] - list.filter(i => kind(i) === k).length);
+  const take = (n, filter) => {
+    for (const it of store.pickItems(i => !taken.has(i.id) && filter(i), n)) { taken.add(it.id); list.push(it); }
+  };
+  // QCM : la moitié sur les dérivés, le reste réparti
+  const q = need('mcq'), qd = Math.ceil(q / 2);
+  take(qd, i => i.type === 'mcq' && isDeriv(i));
+  const autres = goal === 'quant' ? ['quant', 'py', 'quant', 'fin', 'logic'] : ['py', 'fin', 'quant', 'logic', 'py'];
+  for (let k = 0; k < q - qd; k++) take(1, i => i.type === 'mcq' && i.dom === autres[k % autres.length] && !isDeriv(i));
+  // calculs à chiffres neufs
+  const seen = new Set();
+  for (let k = 0, n = need('num'); k < n; k++) {
+    const wantDeriv = k % 3 !== 2;
+    const g = generate(i => near(i) && isDeriv(i) === wantDeriv && !seen.has(i.k || i.q)) || generate(near) || generate(() => true);
+    seen.add(g.k || g.q); list.push(g);
+  }
+  const used = new Set();
+  for (let k = 0, n = need('multi'); k < n; k++) { const m = multiItem(i => !used.has(i.k)); used.add(m.k); list.push(m); }
+  const o = need('open');
+  take(Math.ceil(o * 2 / 3), i => i.type === 'open' && isDeriv(i));
+  take(o - Math.ceil(o * 2 / 3), i => i.type === 'open' && !isDeriv(i));
+  take(need('fix'), i => i.type === 'bug' || i.type === 'order');
+  take(need('code'), i => i.type === 'code' && !store.state().code[i.id]);
+  // on commence doucement, le code au milieu, le jeu aux deux tiers
+  const code = list.filter(i => i.type === 'code'), rest = store.shuffle(list.filter(i => i.type !== 'code'));
+  const first = rest.findIndex(i => i.type === 'mcq' || i.type === 'num');
+  if (first > 0) rest.unshift(...rest.splice(first, 1));
+  code.forEach((c, i) => rest.splice(Math.ceil(rest.length * (i + 1) / (code.length + 1)), 0, c));
+  if (plan.game) rest.splice(Math.ceil(rest.length * 2 / 3), 0, gameStep());
+  return alternate(rest, () => generate(near));
+}

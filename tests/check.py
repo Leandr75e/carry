@@ -179,6 +179,48 @@ for k, p, a, tol in json.loads(subprocess.check_output(['node', '--input-type=mo
 if kinds != set(F):
     errors.append(('dérivés', 'liste', str(kinds ^ set(F))))
 
+# Calculs à plusieurs étapes : même principe, étape par étape
+def m_margin(p):
+    d = margin(p)
+    return [d[0][1], [c for c, _ in d if c][0], d[-1][1]]
+def m_hedge(p):
+    h = p['rho'] * p['sS'] / p['sF']
+    return [h, h * p['Qa'] / p['Qc'], 100 * p['rho'] ** 2]
+def m_tree(p):
+    g = exp(p['r'] / 100 * p['T'])
+    q = (g - p['d']) / (p['u'] - p['d'])
+    cu, cd = max(p['S'] * p['u'] - p['K'], 0), max(p['S'] * p['d'] - p['K'], 0)
+    return [q, (q * cu + (1 - q) * cd) / g, (cu - cd) / (p['S'] * (p['u'] - p['d']))]
+def m_forward(p):
+    I = p['D'] * exp(-p['r'] / 200)
+    F = (p['S'] - I) * exp(p['r'] / 100)
+    return [I, F, abs(p['Fm'] - F)]
+def m_bs(p):
+    s, r = p['s'] / 100, p['r'] / 100
+    d1 = (log(p['S'] / p['K']) + (r + s * s / 2) * p['T']) / (s * sqrt(p['T']))
+    d2 = d1 - s * sqrt(p['T'])
+    return [d1, d2, p['S'] * Phi(d1) - p['K'] * exp(-r * p['T']) * Phi(d2)]
+def m_bond(p):
+    y, flux = p['y'] / 100, [p['c'], 100 + p['c']]
+    va = [x / (1 + y) ** (t + 1) for t, x in enumerate(flux)]
+    P = sum(va)
+    D = sum((t + 1) * v for t, v in enumerate(va)) / P
+    return [P, D, -D / (1 + y) * p['dy'] / 100]
+def m_swap(p):
+    gain = (p['fb'] - p['fa']) - p['dVar']
+    each = (gain - p['fee']) / 2
+    return [gain, each, p['fb'] - each]
+M = dict(m_margin=m_margin, m_hedge=m_hedge, m_tree=m_tree, m_forward=m_forward, m_bs=m_bs, m_bond=m_bond, m_swap=m_swap)
+js = "const m=await import('./public/js/content/multi.js');const out=[];for(const g of m.MULTI_GEN)for(let i=0;i<150;i++){const x=g();out.push([x.k,x.p,x.steps.map(s=>[s.a,s.tol])])}console.log(JSON.stringify(out))"
+seen = set()
+for k, p, steps in json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], cwd=root)):
+    seen.add(k)
+    for n, (ref, (a, tol)) in enumerate(zip(M[k](p), steps)):
+        if abs(ref - a) > tol * 0.75 + 1e-9:
+            errors.append(('étapes', k, f'étape {n + 1} : {a} contre {ref} (tolérance {tol}) avec {p}'))
+if seen != set(M):
+    errors.append(('étapes', 'liste', str(seen ^ set(M))))
+
 for e in errors[:30]:
     print('ÉCHEC', *e)
 print('erreurs :', len(errors))

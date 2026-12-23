@@ -110,7 +110,7 @@ export const damage = streak => 20 + 5 * Math.min(3, Math.max(0, streak - 1));
 function fight(i, after) {
   const fl = FLOORS[i];
   let hp = fl.hp, lives = 3, streak = 0;
-  const proche = it => it.type !== 'code' && Math.abs(it.d - fl.d) <= 1;
+  const proche = it => it.type !== 'code' && it.type !== 'open' && Math.abs(it.d - fl.d) <= 1; // pas d'auto-évaluation face à un boss
   const nextItem = mixer(
     store.shuffle(store.pickItems(it => proche(it) && it.type === 'mcq', 30)),
     store.shuffle(store.pickItems(it => proche(it) && it.type !== 'mcq', 16)),

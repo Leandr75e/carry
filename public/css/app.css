@@ -413,3 +413,12 @@ td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-s
 .examdone summary{min-height:48px;display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer;list-style:none}.examdone summary::-webkit-details-marker{display:none}
 .examdone summary b{color:var(--up)}.examdone .ko summary b{color:var(--down)}
 .examdone details>div{padding:0 14px 14px}.examdone details>div p{margin-top:8px}
+/* séances : durées, réponses rédigées, calculs en étapes */
+.lengths{margin:12px 0 14px}.lengths button{min-height:44px}
+textarea.answer{width:100%;background:var(--deep);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:14px;font:400 1rem var(--body);line-height:1.45;resize:vertical}
+.model h3{margin:18px 0 8px;font-size:1rem}.model p{line-height:1.5}
+.point{display:flex;gap:12px;align-items:center;min-height:48px;padding:10px 14px;margin-top:8px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);cursor:pointer}
+.point input{width:24px;height:24px;flex:none;accent-color:var(--up)}.point:has(input:checked){border-color:var(--up)}
+.context{line-height:1.5;padding:12px 14px;border-radius:16px;background:var(--card);border-left:3px solid var(--gold)}
+.steps-multi{list-style:none;padding:0;margin:14px 0 0}.steps-multi li{margin-bottom:16px}.steps-multi li>p{margin-bottom:8px}
+.steps-multi li.ok .given{color:var(--up)}.steps-multi li.ko .given{color:var(--down)}

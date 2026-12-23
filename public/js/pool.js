@@ -5,6 +5,7 @@ import { PYQ, OUTPUT, BUGS, ORDER } from './content/python.js';
 import { CODE } from './content/code.js';
 import { BRAIN } from './content/brain.js';
 import { DERIV_MCQ } from './content/deriv.js';
+import { OPEN } from './content/open.js';
 
 const rate = d => 700 + d * 150;
 export const ITEMS = [];
@@ -17,6 +18,7 @@ BUGS.forEach((b, i) => add({ id: `bug:${i}`, type: 'bug', dom: 'py', ...b }));
 ORDER.forEach((b, i) => add({ id: `ord:${i}`, type: 'order', dom: 'py', ...b }));
 CODE.forEach(c => add({ ...c, type: 'code', dom: 'py' }));
 BRAIN.forEach((b, i) => add({ id: `brain:${i}`, type: b.o ? 'mcq' : 'num', dom: 'logic', u: 'brain', tol: 0.001, ...b }));
+OPEN.forEach(([dom, u, d, q, model, points], i) => add({ id: `open:${i}`, type: 'open', dom, u, d, q, model, points }));
 
 // got : indices des lignes dans l'ordre proposé par le joueur
 export const orderOk = (item, got) => got.length === item.lines.length && got.every((k, pos) =>
