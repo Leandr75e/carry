@@ -151,7 +151,11 @@ export function openChest() {
   if (card !== null) S.cards.push(card);
   S.bps += bps; save(); return { bps, card };
 }
-export function buyPut() { if (S.puts >= 2 || S.bps < 100) return false; S.bps -= 100; S.puts++; save(); return true; }
+// Une série déjà rompue est actée : un put acheté après coup ne la fait pas revivre
+function settle() {
+  if (S.lastValid && !liveStreak()) { S.streak = 0; S.lastValid = ''; }
+}
+export function buyPut() { if (S.puts >= 2 || S.bps < 100) return false; settle(); S.bps -= 100; S.puts++; save(); return true; }
 
 export const BADGES = [
   ['first', 'Premier trade', 'Terminer une séance', () => S.n >= 5],
