@@ -43,7 +43,7 @@ function render(to = tab) {
 const sessionLength = () => LENGTHS.includes(S().len) ? S().len : 15;
 function dailySession() {
   const len = sessionLength();
-  runSession(composeSession(len, S().goal), { title: `Séance de ${len} min`, onClose: () => render() });
+  runSession(composeSession(len, S().goal), { title: `Séance de ${len} min`, onClose: () => render(), onEnd: ({ done }) => done && store.count('seance') });
 }
 function home() {
   const s = S(), t = store.today(), streak = store.liveStreak(), lv = store.level(), c = store.composite();
@@ -71,6 +71,7 @@ function home() {
       <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" class="v" style="stroke-dasharray:${pct * 113} 113"/></svg>
       <span><b>${store.dayDone() ? 'Encore' : 'Séance de'} ${sessionLength()} min</b><small>${store.dayDone() ? 'Journée validée. Le reste est du bonus.' : `${t.xp} / ${s.dailyGoal} XP pour garder ta série`}</small></span></button>
     <div class="seg lengths" role="group" aria-label="Durée de la séance">${LENGTHS.map(m => `<button data-len="${m}" class="${m === sessionLength() ? 'on' : ''}" aria-pressed="${m === sessionLength()}">${m} min</button>`).join('')}</div>
+    ${weekCard()}
     ${towerCard()}
     <section class="rows">${entretienRow()}</section>
     ${exam !== null && exam >= 0 ? `<p class="exam"><b>J−${exam}</b> avant tes examens</p>` : ''}
@@ -94,6 +95,12 @@ function home() {
   $('#review').onclick = () => runSession(store.shuffle(store.dueReviews()).slice(0, 10), { title: 'Révision', onAnswer: () => store.count('review'), onClose: () => render() });
 }
 const flame = () => '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.5 1.2-4 2.5-5 .2 1.7 1 2.7 2 3C10 8 10.5 5 12 2z"/></svg>';
+
+function weekCard() {
+  const o = store.semaine(), n = o.filter(x => x.done).length;
+  return `<section class="week" aria-label="Objectifs de la semaine"><h2>Cette semaine <span>${n}/3</span></h2>
+    <ul class="quests">${o.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.label}</span><em>${x.v}/${x.n}</em><i><u style="width:${x.v / x.n * 100}%"></u></i></li>`).join('')}</ul></section>`;
+}
 
 function chest() {
   const r = store.openChest(); if (!r) return;

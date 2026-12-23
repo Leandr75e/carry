@@ -1,6 +1,7 @@
 import { ITEMS, byId } from './pool.js';
 import { BLOCS, RETOURS, blocItem } from './content/blocs.js';
 import { COLLECTION } from './content/lessons.js';
+import { lundi, tirerObjectifs, avancement } from './content/semaine.js';
 
 const KEY = 'carry.v1';
 export const DOMS = { fin: 'Finance', py: 'Python', quant: 'Probas', logic: 'Logique' };
@@ -75,6 +76,7 @@ export function gain(xp) {
       else S.streak = 1;
     }
     S.lastValid = k; S.best = Math.max(S.best, S.streak); S.bps += 10;
+    t.q.jour = 1;
     ev.push({ type: 'day', streak: S.streak, used });
   }
   if (level().i > before) ev.push({ type: 'level', name: level().name });
@@ -142,6 +144,7 @@ function blocResult({ bloc, step }, ok) {
   }
   b.seen = dkey();
   (S.blocs ||= {})[bloc] = b;
+  if (step === 3 && ok) count('bloc'); // réécrit de mémoire
 }
 // Bloc à proposer : d'abord ceux à réécrire, puis celui en cours, puis un nouveau
 export function nextBlocs(n = 1) {
@@ -222,6 +225,13 @@ export function bossWin(i) {
   if (S.boss[i]) return { xp: 0, bps: 0 };
   S.boss[i] = dkey(); S.bps += 50; save();
   return { xp: 80, bps: 50 };
+}
+
+// Objectifs de la semaine, tirés le lundi ; la progression vient des compteurs de chaque jour
+export function semaine() {
+  const k = lundi(dkey());
+  if (S.week?.k !== k) { S.week = { k, ids: tirerObjectifs(k) }; save(); }
+  return avancement(S.days, k, S.week.ids);
 }
 
 export const BADGES = [

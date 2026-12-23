@@ -114,7 +114,7 @@ export function lancerEntretien(onClose) {
   function terminer() {
     const b = bilan(res), gagne = store.gameXp('itv', xp), s = store.state();
     (s.itv ||= []).push({ d: store.dkey(), ...b.scores });
-    s.itv = s.itv.slice(-30); store.save();
+    s.itv = s.itv.slice(-30); store.count('entretien');
     o.classList.add('done');
     celebrate(store.gain(gagne));
     confetti(60); sound('win');

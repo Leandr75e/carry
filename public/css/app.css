@@ -449,3 +449,6 @@ pre.fill .hole:focus{border-style:solid;outline:none}pre.fill .hole.ok{border-co
 .pitchform{display:grid;gap:10px}.pitchform span{display:block;font-weight:650;margin-bottom:4px}.pitchform textarea{display:block;resize:vertical;min-height:64px}
 .familles{list-style:none;padding:0;display:grid;gap:12px;text-align:left}.familles li{display:grid;grid-template-columns:1fr auto;gap:6px}.familles i{grid-column:1/-1;height:8px;border-radius:99px;background:var(--card2);overflow:hidden}.familles u{display:block;height:100%;background:var(--metal);text-decoration:none}
 .faibles{list-style:none;padding:0;display:grid;gap:8px;text-align:left;margin-bottom:14px}.faibles li{padding:12px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}.faibles span{display:block;color:var(--mut)}
+/* objectifs de la semaine */
+.week h2{display:flex;justify-content:space-between;align-items:baseline}.week h2 span{font:700 .95rem var(--disp);color:var(--gold)}
+.week .quests li{padding:7px 0;font-size:.92rem}
