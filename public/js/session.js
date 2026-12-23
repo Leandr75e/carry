@@ -67,8 +67,10 @@ export function runSession(items, opts = {}) {
       body = `<h2>Pause jeu : ${byGame[item.game].nom}</h2><p>${byGame[item.game].sub.replace(/([^.!?])$/, '$1.')} Niveau ${item.level}.</p><button class="btn big play-game">Jouer</button>`;
     } else if (item.type === 'fill') {
       let n = 0;
-      const code = item.code.split('___').map(esc).reduce((h, part) => h + `<input class="hole" data-n="${n}" aria-label="Trou ${++n}" size="6" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">` + part);
-      body = `<h2>Complète les trous</h2><p class="bloc-nom">${md(item.t)}</p><pre class="code fill">${code}</pre>
+      // chaque trou est dans un label : toute la zone autour de la case donne le focus
+      const trou = () => `<label class="hw"><input class="hole" data-n="${n}" aria-label="Trou ${++n}" size="5" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></label>`;
+      const code = codeHTML(item.code, 'fill', line => line.split('___').map(esc).reduce((h, part) => h + trou() + part));
+      body = `<h2>Complète les trous</h2><p class="bloc-nom">${md(item.t)}</p>${code}
         <div class="tokens" role="group" aria-label="Jetons">${store.shuffle([...item.tokens]).map(t => `<button type="button">${esc(t)}</button>`).join('')}</div><button class="btn check" disabled>Valider</button>`;
     } else if (item.type === 'code') {
       body = `<h2>${md(item.t)}</h2><p>${md(item.p)}</p>${editorHTML(item.s)}
@@ -161,7 +163,7 @@ export function runSession(items, opts = {}) {
       const holes = $$('.hole', main), check = $('.check', main);
       let cur = holes[0];
       const clean = v => v.replace(/\s/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
-      const sync = () => { holes.forEach(h => h.size = Math.max(6, h.value.length + 1)); check.disabled = holes.some(h => !h.value.trim()); };
+      const sync = () => { holes.forEach(h => h.size = Math.max(5, h.value.length + 1)); check.disabled = holes.some(h => !h.value.trim()); };
       holes.forEach(h => { h.onfocus = () => cur = h; h.oninput = sync; });
       // un jeton remplit le trou choisi, puis passe au trou vide suivant
       $$('.tokens button', main).forEach(b => b.onclick = () => {
