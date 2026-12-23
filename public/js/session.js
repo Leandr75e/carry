@@ -45,7 +45,7 @@ export function runSession(items, opts = {}) {
     $('.progress i', el).style.width = (done / total * 100) + '%';
     foot.className = ''; foot.innerHTML = '';
     main.scrollTop = 0;
-    const label = item.bloc ? `Bloc Python : ${PALIERS[item.step]}` : item.type === 'game' ? 'Mini-jeu' : item.type === 'open' ? 'Réponse rédigée' : item.type === 'multi' ? 'Calcul en étapes' : item.u?.startsWith('e_') ? 'Économétrie' : { fin: 'Finance', py: 'Python', quant: 'Probas et stats', logic: 'Brainteaser' }[item.dom];
+    const label = item.bloc ? `Bloc Python : ${PALIERS[item.step]}` : item.type === 'game' ? 'Mini-jeu' : item.type === 'open' ? 'Réponse rédigée' : item.type === 'multi' ? 'Calcul en étapes' : item.u?.startsWith('e_') ? 'Économétrie' : item.u?.startsWith('m_') ? 'Macro et micro' : { fin: 'Finance', py: 'Python', quant: 'Probas et stats', logic: 'Brainteaser' }[item.dom];
     const head = `<div class="meta"><span class="tag ${item.dom}">${label}</span><span class="diff" aria-label="Difficulté ${item.d} sur 6">${'<b></b>'.repeat(item.d)}${'<i></i>'.repeat(6 - item.d)}</span></div>`;
     let body = '';
     if (item.type === 'mcq') {

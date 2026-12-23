@@ -13,6 +13,7 @@ import { lancerEntretien, DUREE } from './entretien.js';
 import { BLOCS, PALIERS, blocItem, blocById } from './content/blocs.js';
 import { multiItem } from './content/multi.js';
 import { ECONO_SORTIE } from './content/econo.js';
+import { MACRO_SCEN } from './content/macro.js';
 import { GAMES, startGame } from './games.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 import { runPlacement, label } from './placement.js';
@@ -150,7 +151,7 @@ function unitItems(tr, u) {
   const gens = [];
   for (let k = 0; k < 2; k++) { const g = generate(i => i.dom === dom && i.u === u); if (g) gens.push(g); }
   const codes = store.pickItems(i => i.dom === dom && i.u === u && i.type === 'code', 3, 0).filter(c => !S().code[c.id]).slice(0, 1);
-  const lire = ECONO_SORTIE[u]?.(); // en économétrie, chaque unité fait lire une sortie de régression
+  const lire = (ECONO_SORTIE[u] || MACRO_SCEN[u])?.(); // une sortie de régression ou une publication à interpréter
   return [...alternate(store.shuffle([...pool.slice(0, lire ? 4 : gens.length ? 5 : 6), ...gens, ...(lire ? [lire] : [])]), () => generate(i => i.dom === dom && i.u === u)), ...extra, ...codes];
 }
 function lesson(tr, unit) {

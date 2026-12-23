@@ -16,6 +16,7 @@ export const PLAN = {
 const GAMES = ['structure', 'arbitrage', 'kelly', 'arret', 'paires'];
 const isDeriv = it => !!it.u?.startsWith('d_');
 const isEco = it => !!it.u?.startsWith('e_');
+const isMacro = it => !!it.u?.startsWith('m_');
 
 export function gameStep(rnd = Math.random) {
   const a = store.state().arcade, open = [];
@@ -48,7 +49,9 @@ export function composeSession(minutes, goal = '') {
   for (let k = 0, n = need('num'); k < n; k++) {
     // les dérivés d'abord ; un calcul d'économétrie par tranche (le second en 5 minutes)
     const eco = minutes === 5 ? k === 1 : k % 3 === 2;
-    const g = (eco ? generate(i => isEco(i) && near(i) && !seen.has(i.k)) || generate(i => isEco(i) && !seen.has(i.k)) : generate(i => near(i) && isDeriv(i) && !seen.has(i.k || i.q))) || generate(near) || generate(() => true);
+    // en 30 minutes, le dernier calcul porte sur la macro ou la micro
+    const macro = minutes === 30 && k === 4;
+    const g = (macro ? generate(i => isMacro(i) && near(i)) || generate(isMacro) : eco ? generate(i => isEco(i) && near(i) && !seen.has(i.k)) || generate(i => isEco(i) && !seen.has(i.k)) : generate(i => near(i) && isDeriv(i) && !seen.has(i.k || i.q))) || generate(near) || generate(() => true);
     seen.add(g.k || g.q); list.push(g);
   }
   const used = new Set();

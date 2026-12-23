@@ -303,6 +303,32 @@ E = {
  'e_moyenne': lambda p: bisect(lambda m: m - p['c'] - p['phi'] * m, -1000, 1000),
  'e_prevision_ar': lambda p: p['phi']**p['h'] * p['y'] + p['c'] * sum(p['phi']**i for i in range(p['h'])),
 }
+MACRO = {
+ 'm_elast': lambda p: ((p['Q1'] - p['Q0']) / p['Q0']) / ((p['P1'] - p['P0']) / p['P0']),
+ 'm_equil': lambda p: bisect(lambda x: p['A'] - p['b'] * x - p['c'] - p['d'] * x, -1000, 1000),
+ # recette marginale (différence centrée) égale au coût marginal
+ 'm_monop': lambda p: p['A'] - p['B'] * bisect(lambda q: ((p['A'] - p['B']*(q+.5))*(q+.5) - (p['A'] - p['B']*(q-.5))*(q-.5)) - p['c'], 0, 1000),
+ 'm_lerner': lambda p: 1 - p['Cm'] / p['P'],
+ 'm_hhi': lambda p: float(np.dot(p['s'], p['s'])),
+ 'm_mixte': lambda p: bisect(lambda q: q * p['g'] - (1 - q) * p['h'], 0, 1),
+ # indifférence entre coopérer toujours et trahir une fois
+ 'm_repete': lambda p: bisect(lambda d: p['R'] / (1 - d) - p['T'] - d * p['P'] / (1 - d), 0, .999999),
+ 'm_reel': lambda p: ((100 + p['i']) / (100 + p['pi']) - 1) * 100,
+ 'm_defl': lambda p: round(p['nominal'] / p['reel'] * 100),
+ 'm_croiss': lambda p: ((100 + p['gn']) / (100 + p['pi']) - 1) * 100,
+ 'm_taylor': lambda p: p['re'] + 1.5 * p['pi'] - .5 * p['cible'] + p['y'] / 2,
+ 'm_taylorvar': lambda p: p['d'] + p['phi'] * p['d'],
+ 'm_fwd': lambda p: bisect(lambda f: (1 + p['r1'] / 100) * (1 + f / 100) - (1 + p['r2'] / 100) ** 2, -50, 50),
+ 'm_prime': lambda p: p['R3'] - float(np.mean(p['e'])),
+ 'm_pti': lambda p: p['S'] * (100 + p['rx']) / (100 + p['re']),
+ 'm_pnc': lambda p: p['S'] + p['S'] * (p['rx'] - p['re']) / 100,
+ 'm_ppa': lambda p: p['px'] / p['pe'],
+ 'm_mult': lambda p: p['dG'] * sum(p['c'] ** n for n in range(2000)),
+ 'm_multo': lambda p: sum((p['c'] * (1 - p['t']) - p['m']) ** n for n in range(2000)),
+ 'm_islm': lambda p: float(np.linalg.solve([[1, p['b']], [1, -p['d']]], [p['A'], p['C']])[0]),
+ 'm_surp': lambda p: (p['publie'] - p['attendu']) / .1 * p['beta'],
+ 'm_dur': lambda p: -p['D'] * p['bps'] / 10000 * 100,
+}
 def verifie(cond, *quoi):
     if not cond:
         errors.append(('économétrie',) + quoi)
@@ -392,4 +418,28 @@ for it in data['sortie']:
 for e in errors[:30]:
     print('ÉCHEC', *e)
 print('erreurs :', len(errors))
-sys.exit(1 if errors else 0)
+
+# macro et micro : chaque calcul refait à part, et les scénarios de publication
+js = "const m=await import('./public/js/content/macro.js');const out={num:[],scen:[]};" \
+     "for(const g of m.MACRO_GEN)for(let i=0;i<300;i++)out.num.push(g());" \
+     "for(let i=0;i<600;i++)out.scen.push(m.MACRO_SCEN.m_news());" \
+     "console.log(JSON.stringify(out))"
+macro = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], cwd=root))
+erreurs_macro = []
+for it in macro['num']:
+    attendu = MACRO[it['k']](it['p'])
+    if not abs(attendu - it['a']) <= it['tol'] / 2:
+        erreurs_macro.append((it['k'], it['p'], it['a'], attendu))
+if {it['k'] for it in macro['num']} != set(MACRO):
+    erreurs_macro.append(('générateurs sans vérification', {it['k'] for it in macro['num']} ^ set(MACRO)))
+for it in macro['scen']:
+    p = it['p']
+    s = p['publie'] - p['attendu']
+    attendu = 'nul' if abs(s) < 1e-9 else 'haut' if s > 0 else 'bas'
+    lu = dict(re.findall(r'(précédent|consensus|publié)\s+(-?[\d.]+)', it['code']))
+    if it['v'] != attendu or float(lu['publié']) != p['publie'] or float(lu['consensus']) != p['attendu'] or len(set(it['o'])) != 4:
+        erreurs_macro.append(('scénario', p, it['v']))
+print('macro : erreurs :', len(erreurs_macro))
+for e in erreurs_macro[:10]:
+    print(e)
+sys.exit(1 if errors or erreurs_macro else 0)

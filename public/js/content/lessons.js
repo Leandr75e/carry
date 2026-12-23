@@ -1,10 +1,12 @@
 import { ECONO_UNITS } from './econo.js';
+import { MACRO_UNITS } from './macro.js';
 // Parcours : chaque unité = quelques cartes de cours puis un quiz
 import { DERIV_UNITS } from './deriv.js';
 export const TRACKS = [
 // les dérivés d'abord : la cote reste celle de la finance
 {id:"deriv",dom:"fin",nom:"Dérivés",units:DERIV_UNITS},
 {id:"eco",dom:"quant",nom:"Économétrie",units:ECONO_UNITS},
+{id:"macro",dom:"fin",nom:"Macro et micro",units:MACRO_UNITS},
 {id:"fin",nom:"Finance de marché",units:[
  {id:"marches",nom:"Marchés et acteurs",d:1,cards:[
   ["Primaire et secondaire","Une entreprise lève de l'argent sur le marché **primaire** (IPO, émission obligataire). Ensuite les titres changent de mains sur le **secondaire** : l'entreprise ne touche plus rien."],
