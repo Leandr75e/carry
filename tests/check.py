@@ -1,5 +1,6 @@
-"""Exécute en vrai Python tout le contenu qui contient du code (numpy et pandas requis)."""
+"""Exécute en vrai Python tout le contenu qui contient du code (numpy, pandas et scipy requis)."""
 import contextlib, io, itertools, json, pathlib, subprocess, sys
+import numpy as np
 
 root = pathlib.Path(__file__).resolve().parent.parent
 exec((root / 'public/js/pyworker.js').read_text().split('const HARNESS = `')[1].split('`;')[0])
@@ -276,6 +277,104 @@ for it in items:
                 ok = False
             if ok != doit:
                 errors.append((it['id'], 'bug', 'le corrigé échoue' if doit else 'le bug passe'))
+
+# Économétrie : réponses et sorties de régression recalculées ici (lois de Student, Fisher et khi-deux de SciPy)
+import re
+from scipy import stats
+E = {
+ 'e_pente': lambda p: p['cov'] / p['vx'],
+ 'e_prevision': lambda p: p['my'] + p['b'] * (p['x0'] - p['mx']),
+ 'e_r2': lambda p: (p['sct'] - p['scr']) / p['sct'],
+ 'e_r2aj': lambda p: 1 - ((1-p['R2'])/(p['n']-p['k']-1)) / (1/(p['n']-1)),
+ 'e_tstat': lambda p: (p['b'] - p['b0']) / p['se'],
+ 'e_ic': lambda p: p['b'] + (1 if p['haut'] else -1) * stats.t.ppf(.975, p['n']-2) * p['se'],
+ 'e_f': lambda p: p['R2'] * (p['n']-p['k']-1) / (p['k'] * (1-p['R2'])),
+ 'e_fres': lambda p: (p['sc']-p['nc']) * (p['n']-p['k']-1) / (p['q'] * p['nc']),
+ 'e_bp': lambda p: p['n'] * p['R2'],
+ 'e_trob': lambda p: p['b'] / p['se'] / p['m'],
+ 'e_dw': lambda p: float(np.sum(np.diff(p['e'])**2) / np.sum(np.square(p['e']))),
+ 'e_rho': lambda p: (2 - p['d']) / 2,
+ 'e_vif': lambda p: (1 - p['R2']) ** -1,
+ 'e_sevif': lambda p: p['s0'] * sqrt(1 / (1 - p['R2'])),
+ 'e_biais': lambda p: p['bz'] * p['cov'] / p['vx'],
+ 'e_iv': lambda p: p['cy'] / p['cx'],
+ 'e_adf': lambda p: p['g'] / p['se'],
+ 'e_rw': lambda p: sqrt(p['t'] * p['s'] ** 2),
+ 'e_moyenne': lambda p: bisect(lambda m: m - p['c'] - p['phi'] * m, -1000, 1000),
+ 'e_prevision_ar': lambda p: p['phi']**p['h'] * p['y'] + p['c'] * sum(p['phi']**i for i in range(p['h'])),
+}
+def verifie(cond, *quoi):
+    if not cond:
+        errors.append(('économétrie',) + quoi)
+def lignes(code):
+    """nom -> [coef, écart-type, t, p] pour les lignes d'un tableau MCO"""
+    out = {}
+    for l in code.split('\n'):
+        m = re.match(r'^(\S+)\s+(-?[\d.]+)\s+([\d.]+)\s+(-?[\d.]+)\s+([\d.]+)$', l)
+        if m:
+            out[m[1]] = [float(x) for x in m.groups()[1:]]
+    return out
+def sortie(it):
+    p, v, code, k = it['p'], it['v'], it['code'], it['k']
+    tab = lignes(code)
+    if k in ('s_mco', 's_test', 's_fisher', 's_hetero', 's_auto'):
+        df = p['n'] - len(tab)
+        for nom, (b, se, t, pval) in tab.items():
+            verifie(abs(t - b / se) < .006 and abs(pval - 2 * stats.t.sf(abs(b / se), df)) < .0006, k, 'ligne', nom, b, se, t, pval)
+        noms = [n for n in tab if n != 'const']
+        R2 = float(re.search(r'R² = ([\d.]+)', code)[1])
+        mini = [(tab[n][0]/tab[n][1])**2 / ((tab[n][0]/tab[n][1])**2 + df) for n in noms]
+        verifie(all(R2 >= m - .002 for m in mini) and (len(noms) > 1 or abs(R2 - mini[0]) < .002), k, 'R² incompatible avec les t', code)
+    if k == 's_mco':
+        verifie(v == ('hausse' if tab[noms[0]][0] > 0 else 'baisse'), k, v, code)
+    elif k == 's_r2':
+        adj = lambda R, q: 1 - (1 - R) * (p['n'] - 1) / (p['n'] - q - 1)
+        a, b = adj(p['RA'], p['kA']), adj(p['RB'], p['kB'])
+        verifie(v == ('A' if a > b else 'B') and f'{a:.3f}' in code and f'{b:.3f}' in code and p['RB'] > p['RA'], k, v, a, b)
+    elif k == 's_test':
+        sig = [tab[n][3] < .05 for n in noms]
+        verifie(v == {(True, True): 'deux', (True, False): 'x', (False, True): 'z', (False, False): 'aucune'}[tuple(sig)], k, v, code)
+    elif k == 's_fisher':
+        F_, pF = map(float, re.search(r'= ([\d.]+)\s+Prob\(F\) = ([\d.]+)', code).groups())
+        ref = (p['R2'] / p['k']) / ((1 - p['R2']) / (p['n'] - p['k'] - 1))
+        verifie(abs(F_ - ref) < .006 and abs(pF - stats.f.sf(ref, p['k'], p['n'] - p['k'] - 1)) < .0006 and v == ('utile' if pF < .05 else 'rien'), k, v, code)
+    elif k == 's_hetero':
+        pval = float(re.search(r'p = ([\d.]+)$', code)[1])
+        verifie(abs(pval - stats.chi2.sf(p['LM'], 2)) < .0006 and v == ('hetero' if pval < .05 else 'homo'), k, v, code)
+    elif k == 's_auto':
+        d = float(re.search(r'Watson = ([\d.]+)', code)[1])
+        verifie(v == ('pos' if d < 1.5 else 'neg' if d > 2.5 else 'non'), k, v, d)
+    elif k == 's_multi':
+        verifie(v == ('colin' if p['vif'] > 10 else 'ok') and f"{p['vif']:.1f}" in code, k, v, code)
+    elif k == 's_endo':
+        verifie(v == ('sur' if p['court'] > p['long'] else 'sous'), k, v, code)
+    elif k == 's_statio':
+        tau = float(re.search(r'τ = (-?[\d.]+)', code)[1])
+        verifie(abs(tau - p['gam'] / p['se']) < .006 and v == ('stat' if tau < -2.86 else 'unit') and abs(tau + 2.86) > .3, k, v, code)
+    elif k == 's_ar':
+        phi = p['phi']
+        unite = abs(phi - 1) / p['se'] < 2
+        attendu = 'marche' if unite else 'expl' if phi > 1 else 'alterne' if phi < 0 else 'retour'
+        verifie(v == attendu, k, v, phi, p['se'])
+
+js = "const m=await import('./public/js/content/econo.js');const out={num:[],sortie:[],lois:[]};" \
+     "for(const g of m.ECONO_GEN)for(let i=0;i<200;i++)out.num.push(g());" \
+     "for(const g of Object.values(m.ECONO_SORTIE))for(let i=0;i<300;i++)out.sortie.push(g());" \
+     "for(const t of [.3,1,2.1,4,8])for(const d of [5,28,120])out.lois.push([t,d,m.tPval(t,d),m.fPval(t,2,d),m.tCrit(d)]);" \
+     "console.log(JSON.stringify(out))"
+data = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], cwd=root))
+for t, d, pt, pf, tc in data['lois']:
+    verifie(abs(pt - 2*stats.t.sf(t, d)) < 1e-8 and abs(pf - stats.f.sf(t, 2, d)) < 1e-8 and abs(tc - stats.t.ppf(.975, d)) < 1e-6, 'loi', t, d)
+vus = set()
+for it in data['num']:
+    vus.add(it['k'])
+    ref = E[it['k']](it['p'])
+    verifie(abs(ref - it['a']) <= it['tol'] / 2 + 1e-9, it['k'], it['p'], it['a'], ref)
+verifie(vus == set(E), 'générateurs non couverts', set(E) - vus)
+for it in data['sortie']:
+    sortie(it)
+    verifie(len(set(it['o'])) == 4, it['k'], 'choix en double', it['o'])
+    verifie(max(len(l) for l in it['code'].split('\n')) <= 44, it['k'], 'sortie trop large', it['code'])
 
 for e in errors[:30]:
     print('ÉCHEC', *e)

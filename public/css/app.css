@@ -465,3 +465,5 @@ pre.fill .hole:focus{border-style:solid;outline:none}pre.fill .hole.ok{border-co
 .histo{list-style:none;padding:0;display:grid;gap:10px}.histo li{display:grid;grid-template-columns:1fr 110px 52px;gap:10px;align-items:end;font-size:.9rem}
 .histo em{display:flex;gap:3px;align-items:flex-end;height:30px}.histo em i{flex:1;max-width:11px;background:var(--gold);border-radius:3px 3px 0 0}.histo b{text-align:right;font-variant-numeric:tabular-nums}
 .faible .btn{width:100%}.faible p{margin-bottom:4px}
+/* sortie de régression : des colonnes, donc pas de retour à la ligne */
+pre.code.sortie{font-size:12px;padding:12px 10px}

@@ -6,6 +6,7 @@ import { CODE } from './content/code.js';
 import { BRAIN } from './content/brain.js';
 import { DERIV_MCQ } from './content/deriv.js';
 import { OPEN } from './content/open.js';
+import { ECONO_MCQ, ECONO_OPEN } from './content/econo.js';
 import { ATELIER_OUT, ATELIER_BUGS } from './content/atelier.js';
 
 const rate = d => 700 + d * 150;
@@ -13,13 +14,14 @@ export const ITEMS = [];
 const add = it => { it.r = rate(it.d); ITEMS.push(it); };
 const mcq = (bank, dom) => Object.entries(bank).forEach(([u, list]) =>
   list.forEach(([d, q, o, e], i) => add({ id: `${dom}:${u}:${i}`, type: 'mcq', dom, u, d, q, o, e })));
-mcq(FIN, 'fin'); mcq(DERIV_MCQ, 'fin'); mcq(QUANT, 'quant'); mcq(PYQ, 'py');
+mcq(FIN, 'fin'); mcq(DERIV_MCQ, 'fin'); mcq(QUANT, 'quant'); mcq(ECONO_MCQ, 'quant'); mcq(PYQ, 'py');
 OUTPUT.forEach(([d, u, code, o, e], i) => add({ id: `out:${i}`, type: 'mcq', kind: 'out', dom: 'py', u, d, q: "Qu'affiche ce code ?", code, o, e }));
 BUGS.forEach((b, i) => add({ id: `bug:${i}`, type: 'bug', dom: 'py', ...b }));
 ORDER.forEach((b, i) => add({ id: `ord:${i}`, type: 'order', dom: 'py', ...b }));
 CODE.forEach(c => add({ ...c, type: 'code', dom: 'py' }));
 BRAIN.forEach((b, i) => add({ id: `brain:${i}`, type: b.o ? 'mcq' : 'num', dom: 'logic', u: 'brain', tol: 0.001, ...b }));
 OPEN.forEach(([dom, u, d, q, model, points], i) => add({ id: `open:${i}`, type: 'open', dom, u, d, q, model, points }));
+ECONO_OPEN.forEach(([dom, u, d, q, model, points], i) => add({ id: `eopen:${i}`, type: 'open', dom, u, d, q, model, points }));
 ATELIER_OUT.forEach(([d, u, code, o, e], i) => add({ id: `aout:${i}`, type: 'mcq', kind: 'out', dom: 'py', u, d, q: "Qu'affiche ce code ?", code, o, e }));
 ATELIER_BUGS.forEach((b, i) => add({ id: `abug:${i}`, type: 'bug', dom: 'py', ...b }));
 

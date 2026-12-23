@@ -12,6 +12,7 @@ import { FAMILLES } from './content/bilan.js';
 import { lancerEntretien, DUREE } from './entretien.js';
 import { BLOCS, PALIERS, blocItem, blocById } from './content/blocs.js';
 import { multiItem } from './content/multi.js';
+import { ECONO_SORTIE } from './content/econo.js';
 import { GAMES, startGame } from './games.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 import { runPlacement, label } from './placement.js';
@@ -149,7 +150,8 @@ function unitItems(tr, u) {
   const gens = [];
   for (let k = 0; k < 2; k++) { const g = generate(i => i.dom === dom && i.u === u); if (g) gens.push(g); }
   const codes = store.pickItems(i => i.dom === dom && i.u === u && i.type === 'code', 3, 0).filter(c => !S().code[c.id]).slice(0, 1);
-  return [...alternate(store.shuffle([...pool.slice(0, gens.length ? 5 : 6), ...gens]), () => generate(i => i.dom === dom && i.u === u)), ...extra, ...codes];
+  const lire = ECONO_SORTIE[u]?.(); // en économétrie, chaque unité fait lire une sortie de régression
+  return [...alternate(store.shuffle([...pool.slice(0, lire ? 4 : gens.length ? 5 : 6), ...gens, ...(lire ? [lire] : [])]), () => generate(i => i.dom === dom && i.u === u)), ...extra, ...codes];
 }
 function lesson(tr, unit) {
   let i = 0;
@@ -183,7 +185,7 @@ function path() {
   const reco = sorted.find(u => !S().units[u.id] && u.d >= myD - 1) || sorted.find(u => !S().units[u.id]);
   const done = sorted.filter(u => S().units[u.id]).length;
   view.innerHTML = `<header class="top"><h1>Parcours</h1></header>
-    <div class="seg" role="tablist">${TRACKS.map(t => `<button role="tab" aria-selected="${t.id === track}" data-tr="${t.id}" class="${t.id === track ? 'on' : ''}">${t.nom}</button>`).join('')}</div>
+    <div class="seg wrap" role="tablist">${TRACKS.map(t => `<button role="tab" aria-selected="${t.id === track}" data-tr="${t.id}" class="${t.id === track ? 'on' : ''}">${t.nom}</button>`).join('')}</div>
     <p class="muted">${done} unité${done > 1 ? 's' : ''} validée${done > 1 ? 's' : ''} sur ${sorted.length}. Cote ${Math.round(S().rating[domOf(track)])}, niveau ${label(S().rating[domOf(track)]).toLowerCase()}.</p>
     ${track === 'deriv' ? examRow() : ''}
     <ol class="path">${sorted.map((u, i) => { const st = S().units[u.id] || 0; return `<li style="--x:${[0, 1, 2, 1][i % 4]}" class="${st ? 'done' : ''} ${u === reco ? 'reco' : ''}">

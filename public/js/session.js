@@ -7,6 +7,8 @@ import { PALIERS } from './content/blocs.js';
 
 const parseNum = s => Number(String(s).replace(/\s/g, '').replace(',', '.').replace('−', '-'));
 const fr = x => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+// une sortie de régression garde ses espaces : ce sont ses colonnes
+const sortieHTML = it => !it.code ? '' : it.sortie ? `<pre class="code sortie">${esc(it.code)}</pre>` : codeHTML(it.code);
 const answerFr = it => `${Number(it.a).toLocaleString('fr-FR', { maximumFractionDigits: it.unit === 'contrats' ? 0 : it.tol < .005 ? 4 : 2 })} ${it.unit || ''}`;
 
 // Pendant une séance, les annonces attendent le bilan : un bandeau masquerait la question.
@@ -43,15 +45,15 @@ export function runSession(items, opts = {}) {
     $('.progress i', el).style.width = (done / total * 100) + '%';
     foot.className = ''; foot.innerHTML = '';
     main.scrollTop = 0;
-    const label = item.bloc ? `Bloc Python : ${PALIERS[item.step]}` : item.type === 'game' ? 'Mini-jeu' : item.type === 'open' ? 'Réponse rédigée' : item.type === 'multi' ? 'Calcul en étapes' : { fin: 'Finance', py: 'Python', quant: 'Probas et stats', logic: 'Brainteaser' }[item.dom];
+    const label = item.bloc ? `Bloc Python : ${PALIERS[item.step]}` : item.type === 'game' ? 'Mini-jeu' : item.type === 'open' ? 'Réponse rédigée' : item.type === 'multi' ? 'Calcul en étapes' : item.u?.startsWith('e_') ? 'Économétrie' : { fin: 'Finance', py: 'Python', quant: 'Probas et stats', logic: 'Brainteaser' }[item.dom];
     const head = `<div class="meta"><span class="tag ${item.dom}">${label}</span><span class="diff" aria-label="Difficulté ${item.d} sur 6">${'<b></b>'.repeat(item.d)}${'<i></i>'.repeat(6 - item.d)}</span></div>`;
     let body = '';
     if (item.type === 'mcq') {
       const order = store.shuffle(item.o.map((_, k) => k));
-      body = `<h2>${md(item.q)}</h2>${item.code ? codeHTML(item.code) : ''}
+      body = `<h2>${md(item.q)}</h2>${sortieHTML(item)}
         <div class="opts">${order.map(k => `<button class="opt ${item.kind === 'out' ? 'mono' : ''}" data-k="${k}">${item.kind === 'out' ? esc(item.o[k]) : md(item.o[k])}</button>`).join('')}</div>`;
     } else if (item.type === 'num') {
-      body = `<h2>${md(item.q)}</h2><form class="numform"><button type="button" class="pm" aria-label="Changer le signe">±</button>
+      body = `<h2>${md(item.q)}</h2>${sortieHTML(item)}<form class="numform"><button type="button" class="pm" aria-label="Changer le signe">±</button>
         <input inputmode="decimal" autocomplete="off" placeholder="Ta réponse" aria-label="Ta réponse"><span>${item.unit || ''}</span><button class="btn">Valider</button></form>`;
     } else if (item.type === 'bug') {
       body = `<h2>${md(item.t)} : touche la ligne qui cloche.</h2><div class="buglines">${item.code.map((l, k) => `<button data-k="${k}"><em>${k + 1}</em>${esc(l) || '&nbsp;'}</button>`).join('')}</div>`;
