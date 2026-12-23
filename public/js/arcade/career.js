@@ -1,5 +1,6 @@
 // La carrière : une tour à gravir, des missions à chaque étage et un boss au sommet ; plus le défi du jour
 import * as store from '../store.js';
+import { mixer } from '../mix.js';
 import { ITEMS } from '../pool.js';
 import { generate } from '../content/gen.js';
 import { runSession, celebrate } from '../session.js';
@@ -108,13 +109,12 @@ export const damage = streak => 20 + 5 * Math.min(3, Math.max(0, streak - 1));
 
 function fight(i, after) {
   const fl = FLOORS[i];
-  let hp = fl.hp, lives = 3, streak = 0, turn = 0;
-  const queue = store.shuffle(store.pickItems(it => it.type !== 'code' && Math.abs(it.d - fl.d) <= 1, 36));
-  const nextItem = () => {
-    turn++;
-    if (turn % 4 === 0) { const g = generate(it => Math.abs(it.d - fl.d) <= 1) || generate(() => true); if (g) return g; }
-    return queue.shift() || generate(() => true);
-  };
+  let hp = fl.hp, lives = 3, streak = 0;
+  const proche = it => it.type !== 'code' && Math.abs(it.d - fl.d) <= 1;
+  const nextItem = mixer(
+    store.shuffle(store.pickItems(it => proche(it) && it.type === 'mcq', 30)),
+    store.shuffle(store.pickItems(it => proche(it) && it.type !== 'mcq', 16)),
+    () => generate(it => Math.abs(it.d - fl.d) <= 1) || generate(() => true));
   const el = runSession([nextItem()], {
     title: fl.boss, total: 99, silent: true,
     next: () => hp > 0 && lives > 0 ? nextItem() : null,
