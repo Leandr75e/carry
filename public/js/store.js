@@ -131,6 +131,10 @@ export const dueReviews = () => Object.entries(S.srs).filter(([id, c]) => c.due 
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export { shuffle };
+// Brainteaser du jour : ordre mélangé fixe parcouru au fil des jours, aucun ne revient avant le tour complet
+const BRAINS = ITEMS.filter(i => i.dom === 'logic').sort((a, b) => hash(a.id) - hash(b.id));
+export const dailyBrain = (key = dkey()) => BRAINS[Math.round(Date.parse(key + 'T12:00Z') / 864e5) % BRAINS.length];
+
 // Items proches du niveau (cible ~70 % de réussite), peu vus
 export function pickItems(filter, n, offset = -50) {
   const scored = ITEMS.filter(filter).map(it => {

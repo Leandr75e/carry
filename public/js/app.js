@@ -48,7 +48,7 @@ function home() {
   const prevKey = keys.filter(k => k < store.dkey()).at(-1), prev = prevKey ? s.days[prevKey].c : t.o;
   const delta = c - prev, days = keys.slice(-14).map(k => s.days[k]);
   const q = store.quests(), due = store.dueReviews().length;
-  const bt = ITEMS.filter(i => i.dom === 'logic'), daily = bt[store.hash(store.dkey()) % bt.length], dailyDone = s.daily[store.dkey()];
+  const daily = store.dailyBrain(), dailyDone = s.daily[store.dkey()];
   const tape = Object.entries(store.DOMS).map(([k, n]) => `<span>${n.toUpperCase()} <b>${Math.round(s.rating[k])}</b> <em class="up">${label(s.rating[k])}</em></span>`).join('') + `<span>SÉRIE <b>${streak} j</b></span><span>XP <b>${fmt(s.xp)}</b></span>`;
   const pct = Math.min(1, t.xp / s.dailyGoal);
   const exam = s.exam ? Math.ceil((new Date(s.exam + 'T08:00') - new Date()) / 864e5) : null;
