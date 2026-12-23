@@ -1,10 +1,12 @@
 // Questions générées à l'infini (réponses numériques calculées)
+import { DERIV_GEN } from './deriv.js';
 const ri = (a, b, step = 1) => a + step * Math.floor(Math.random() * (Math.floor((b - a) / step) + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const f = (x, n = 2) => Number(x.toFixed(n)).toLocaleString('fr-FR', { maximumFractionDigits: n });
 const num = (dom, u, d, q, a, tol, unit, e) => ({ type: 'num', dom, u, d, q, a, tol, unit, e, id: 'gen' });
 
 export const GENERATORS = [
+  ...DERIV_GEN,
   () => { const c = ri(100, 5000, 100), r = ri(2, 10), n = ri(2, 5), a = c * (1 + r / 100) ** n;
     return num('fin', 'taux', 2, `Tu places **${f(c)} €** à **${r} %** pendant **${n} ans** (intérêts composés). Valeur finale ?`, a, a * 0.005, '€', `${f(c)} × ${f(1 + r / 100)}^${n} = ${f(a)} €`); },
   () => { const F = ri(500, 5000, 100), r = ri(2, 10), n = ri(2, 6), a = F / (1 + r / 100) ** n;
@@ -74,6 +76,8 @@ export const MENTAL = level => {
   return { q, a: Math.round(a * 100) / 100 };
 };
 export const generate = (filterFn) => {
-  for (let i = 0; i < 60; i++) { const it = pick(GENERATORS)(); if (filterFn(it)) return it; }
+  // on essaie chaque générateur dans un ordre aléatoire : une unité rare n'est jamais ratée
+  const order = GENERATORS.map(g => [Math.random(), g]).sort((a, b) => a[0] - b[0]);
+  for (const [, g] of order) { const it = g(); if (filterFn(it)) return it; }
   return null;
 };

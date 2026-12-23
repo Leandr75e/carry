@@ -105,7 +105,7 @@ test('Kelly et arrêt optimal', () => {
 });
 
 test('problèmes chiffrés : réponses finies et unités existantes', () => {
-  const units = new Set(TRACKS.flatMap(t => t.units.map(u => `${t.id}:${u.id}`)));
+  const units = new Set(TRACKS.flatMap(t => t.units.map(u => `${t.dom || t.id}:${u.id}`)));
   for (const g of GENERATORS) for (let i = 0; i < 300; i++) {
     const it = g();
     assert.ok(Number.isFinite(it.a) && it.tol > 0, it.q);

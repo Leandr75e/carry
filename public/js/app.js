@@ -14,7 +14,7 @@ import { starsHTML } from './arcade/shell.js';
 
 const view = $('#view');
 const S = () => store.state();
-let tab = 'home', track = 'fin';
+let tab = 'home', track = 'deriv';
 const fmt = n => Math.round(n).toLocaleString('fr-FR');
 const ICON = {
   home: '<path d="M6 3v3m0 12v3M18 2v4m0 9v3M12 6v2m0 10v3"/><rect x="4" y="6" width="4" height="12" rx="1"/><rect x="10" y="8" width="4" height="10" rx="1"/><rect x="16" y="6" width="4" height="9" rx="1"/>',
@@ -105,7 +105,7 @@ function installSheet() {
 }
 
 /* ---------- Parcours ---------- */
-const domOf = t => t === 'py' ? 'py' : t;
+const domOf = t => TRACKS.find(x => x.id === t)?.dom || t;
 function unitItems(tr, u) {
   const dom = domOf(tr);
   const pool = store.pickItems(i => i.dom === dom && i.u === u && i.type !== 'code', 7, 0);
@@ -287,7 +287,7 @@ function me() {
 function results(ans) {
   const s = S(), c = store.composite();
   const tips = [];
-  for (const tr of TRACKS) { const d = Math.round((s.rating[tr.id] - 700) / 150); const u = tr.units.find(u => u.d >= d - 1) || tr.units.at(-1); tips.push(`<li><b>${tr.nom}</b><span>commence par « ${u.nom} »</span></li>`); }
+  for (const tr of TRACKS.filter(t => !t.dom)) { const d = Math.round((s.rating[tr.id] - 700) / 150); const u = tr.units.find(u => u.d >= d - 1) || tr.units.at(-1); tips.push(`<li><b>${tr.nom}</b><span>commence par « ${u.nom} »</span></li>`); }
   const o = overlay(`<main class="summary"><h1>Ton niveau de départ</h1><div class="bigxp"><b>0</b><span>ta cote d’introduction</span></div>
     <ul class="moves">${Object.entries(store.DOMS).map(([k, n]) => `<li><span>${n}<small>${ans[k][0]}/${ans[k][1]} réussies</small></span><b>${s.rating[k]}</b><em>${label(s.rating[k])}</em></li>`).join('')}</ul>
     <h2>Par où commencer</h2><ul class="tips">${tips.join('')}</ul>

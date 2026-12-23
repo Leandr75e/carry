@@ -77,6 +77,92 @@ for level, kind, script, goal in json.loads(subprocess.check_output(['node', '--
     if stars != (3 if kind == 'ref' else 0):
         errors.append(('algo', level, kind, f'{stars} étoiles pour un Sharpe de {sharpe:.2f}'))
 
+# Problèmes de dérivés : chaque réponse est recalculée ici, indépendamment du JavaScript
+from math import exp, log, sqrt, erf
+Phi = lambda x: 0.5 * (1 + erf(x / sqrt(2)))
+def bisect(fn, lo, hi):
+    for _ in range(200):
+        m = (lo + hi) / 2
+        lo, hi = (m, hi) if (fn(lo) < 0) == (fn(m) < 0) else (lo, m)
+    return (lo + hi) / 2
+def tree(S, K, u, d, r, dt, n, call, american):
+    pay = lambda x: max(x - K, 0) if call else max(K - x, 0)
+    def val(x, k):
+        if k == n:
+            return pay(x)
+        fu, fd = val(x * u, k + 1), val(x * d, k + 1)
+        delta = (fu - fd) / (x * u - x * d)          # portefeuille répliquant, pas de probabilité
+        hold = delta * x + (fd - delta * x * d) * exp(-r * dt)
+        return max(hold, pay(x)) if american else hold
+    return val(S, 0)
+def bs(S, K, r, s, T, call):
+    d1 = (log(S / K) + (r + s * s / 2) * T) / (s * sqrt(T)); d2 = d1 - s * sqrt(T)
+    c = S * Phi(d1) - K * exp(-r * T) * Phi(d2)
+    return d1, d2, (c if call else c - S + K * exp(-r * T))
+def price(c, y, n):
+    return sum((c + (100 if t == n else 0)) / (1 + y) ** t for t in range(1, n + 1))
+def macaulay(c, y, n):
+    h = 1e-6
+    return -(price(c, y + h, n) - price(c, y - h, n)) / (2 * h) / price(c, y, n) * (1 + y)
+F = {
+ 'fwd_payoff': lambda p: p['s'] * (p['S'] - p['K']) * p['n'],
+ 'fwd_value': lambda p: (p['S'] * exp(p['r']/100*p['T']) - p['K']) * exp(-p['r']/100*p['T']),
+ 'margin_call': lambda p: (lambda bal: p['n']*p['IM'] - bal if bal < p['n']*p['MM'] else 0)(p['n']*p['IM'] + (p['P2'] - p['F0']) * p['n'] * p['Q']),
+ 'margin_price': lambda p: bisect(lambda x: p['IM'] + p['s'] * (x - p['F0']) * p['Q'] - p['MM'], 0, 1000),
+ 'f_simple': lambda p: p['S'] / exp(-p['r']/100*p['T']),
+ 'f_yield': lambda p: p['S'] * exp(-p['q']/100*p['T']) * exp(p['r']/100*p['T']),
+ 'f_income': lambda p: p['S'] * exp(p['r']/100) - p['D'] * exp(p['r']/100*(p['T']-p['tD'])),
+ 'f_storage': lambda p: p['S'] * exp(p['r']/100*p['T']) + p['u'],
+ 'f_fx': lambda p: p['S'] * exp(p['rd']/100*p['T']) / exp(p['rf']/100*p['T']),
+ 'h_star': lambda p: (p['rho']*p['sS']*p['sF']) / p['sF']**2,
+ 'n_contracts': lambda p: p['h'] * p['Qa'] / p['Qc'],
+ 'beta_hedge': lambda p: p['V'] * (p['beta'] - p['cible']) / p['F'] / p['m'],
+ 'to_cont': lambda p: log((1 + p['R']/100/p['m']) ** p['m']) * 100,
+ 'fwd_rate': lambda p: bisect(lambda f: exp(p['R1']/100*p['T1']) * exp(f/100*(p['T2']-p['T1'])) - exp(p['R2']/100*p['T2']), -20, 40),
+ 'bootstrap': lambda p: bisect(lambda z: p['c']*exp(-p['r1']/100) + (100+p['c'])*exp(-2*z/100) - p['P'], -10, 30),
+ 'accrued': lambda p: p['c'] * p['j'] / 360,
+ 'fra': lambda p: p['N']*1000 * ((1 + p['L']/100*p['j']/360) - (1 + p['K']/100*p['j']/360)) / (1 + p['L']/100*p['j']/360),
+ 'dv01': lambda p: p['D'] * p['P'] * 100,
+ 'dur_conv': lambda p: -p['D']*p['dy']/100 + p['C']*p['dy']**2/2e6,
+ 'macaulay': lambda p: macaulay(p['c'], p['y']/100, p['n']),
+ 'dur_hedge': lambda p: (p['P']*p['DP']) / (p['VF']*p['DF']),
+ 'comp_adv': lambda p: (p['fb'] + p['va']) - (p['fa'] + p['vb']),
+ 'swap_rate_b': lambda p: p['fb'] - ((p['fb'] - p['fa']) - p['dV'] - p['bank']) / 2,
+ 'swap_value': lambda p: p['N']*1000 * ((1+p['L']/200)*exp(-p['z1']/200) - (p['K']/200*exp(-p['z1']/200) + (1+p['K']/200)*exp(-p['z2']/100))),
+ 'lb_call': lambda p: p['S'] - p['K']/exp(p['r']/100*p['T']),
+ 'lb_put': lambda p: p['K']/exp(p['r']/100*p['T']) - p['S'],
+ 'parity_put': lambda p: p['c'] + p['K']*exp(-p['r']/100*p['T']) - p['S'],
+ 'parity_arb': lambda p: abs((p['c'] - p['p']) - (p['S'] - p['K']*exp(-p['r']/100))),
+ 'bull': lambda p: max(p['ST']-p['K1'],0) - max(p['ST']-p['K2'],0) - p['cost'],
+ 'straddle': lambda p: bisect(lambda x: abs(x-p['K']) - p['c'] - p['p'], p['K'] if p['up'] else 0, 1000 if p['up'] else p['K']),
+ 'butterfly': lambda p: max(p['ST']-p['K']+p['w'],0) - 2*max(p['ST']-p['K'],0) + max(p['ST']-p['K']-p['w'],0) - p['cost'],
+ 'box': lambda p: (p['K2']-p['K1']) / exp(p['r']/100*p['T']),
+ 'hazard': lambda p: (p['s']/100) / ((100-p['R'])/100),
+ 'cum_pd': lambda p: 100 - 100*exp(-p['l']/100)**p['T'],
+ 'risky_zc': lambda p: exp(-p['r']/100) * (100*exp(-p['l']/100) + p['R']*(1-exp(-p['l']/100))),
+ 'p_rn': lambda p: (exp(p['r']/100*p['T']) - p['d']) / (p['u'] - p['d']),
+ 'tree1': lambda p: tree(p['S'], p['K'], p['u'], p['d'], p['r']/100, p['T'], 1, p['call'], False),
+ 'tree_delta': lambda p: ((max(p['S']*p['u']-p['K'],0) - max(p['S']*p['d']-p['K'],0)) / (p['S']*(p['u']-p['d']))) - (0 if p['call'] else 1),
+ 'tree2_am': lambda p: tree(p['S'], p['K'], p['u'], p['d'], p['r']/100, p['dt'], 2, False, True),
+ 'bs_d': lambda p: bs(p['S'],p['K'],p['r']/100,p['s']/100,p['T'],True)[1 if p['two'] else 0],
+ 'bs_price': lambda p: bs(p['S'],p['K'],p['r']/100,p['s']/100,p['T'],p['call'])[2],
+ 'vol_ann': lambda p: sqrt(252 * p['s']**2),
+ 'delta_gamma': lambda p: p['dS']*(p['D'] + p['G']*p['dS']/2),
+ 'dg_neutral': lambda p: -p['delta'] + p['gamma']/p['gOpt']*p['dOpt'],
+ 'theta': lambda p: -p['G'] * (p['s']/100*p['S'])**2 / 2,
+ 'vega': lambda p: p['vega']*p['dv'],
+}
+js = "const m=await import('./public/js/content/deriv.js');const out=[];for(const g of m.DERIV_GEN)for(let i=0;i<150;i++){const x=g();out.push([x.k,x.p,x.a,x.tol])}console.log(JSON.stringify(out))"
+kinds = set()
+for k, p, a, tol in json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], cwd=root)):
+    kinds.add(k)
+    ref = F[k](p)
+    # la référence Python doit tomber bien à l'intérieur de la tolérance affichée
+    if abs(ref - a) > tol * 0.75 + 1e-9:
+        errors.append(('dérivés', k, f'{a} contre {ref} (tolérance {tol}) avec {p}'))
+if kinds != set(F):
+    errors.append(('dérivés', 'liste', str(kinds ^ set(F))))
+
 for e in errors[:30]:
     print('ÉCHEC', *e)
 print('erreurs :', len(errors))
