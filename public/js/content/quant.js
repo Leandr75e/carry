@@ -1,0 +1,26 @@
+export const QUANT = {
+proba: [
+[1,"Probabilité d'obtenir pile deux fois de suite avec une pièce équilibrée ?",["1/4","1/2","1/3","1/8"],"Indépendance : 1/2 × 1/2."],
+[2,"Espérance d'un lancer de dé à 6 faces ?",["3,5","3","4","21"],"(1+2+3+4+5+6)/6."],
+[2,"Un jeu : gagner 10 € avec proba 0,2, sinon perdre 2 €. Espérance ?",["+0,40 €","+8 €","0 €","−0,40 €"],"0,2×10 − 0,8×2 = 0,4."],
+[3,"Probabilité d'avoir **au moins un** 6 en deux lancers de dé ?",["11/36","1/3","1/36","12/36"],"1 − (5/6)² = 11/36."],
+[3,"Deux évènements indépendants A et B vérifient…",["P(A∩B) = P(A)·P(B)","P(A∩B) = 0","P(A∪B) = P(A)+P(B)","P(A|B) = P(B)"],"P(A∩B) = 0 décrit des évènements incompatibles, pas indépendants."],
+[4,"Une maladie touche 1 % des gens. Test : sensibilité 99 %, faux positifs 5 %. Positif, proba d'être malade ≈",["17 %","99 %","95 %","50 %"],"Bayes : 0,0099 / (0,0099 + 0,0495) ≈ 16,7 %."],
+[4,"Var(aX + b) =",["a²·Var(X)","a·Var(X) + b","a²·Var(X) + b²","a·Var(X)"],"La constante b ne disperse rien ; a sort au carré."],
+[4,"Var(X + Y) =",["Var(X) + Var(Y) + 2Cov(X,Y)","Var(X) + Var(Y)","Var(X)·Var(Y)","Var(X) + Var(Y) − Cov(X,Y)"],"Sans le terme de covariance seulement si elle est nulle."],
+[5,"Un mouvement brownien W_t a pour variance…",["t","√t","t²","1"],"W_t ~ N(0, t) : écart-type √t."],
+[5,"Une **martingale** est un processus dont…",["l'espérance future conditionnelle est la valeur présente","la variance est nulle","les valeurs montent toujours","les accroissements sont certains"],"E[X_t | F_s] = X_s pour s ≤ t."],
+[6,"Lemme d'Itô : pour f(W_t) = W_t², df =",["2W_t dW_t + dt","2W_t dW_t","W_t dt","2 dW_t + W_t dt"],"Le terme ½·f''·dt = dt vient de (dW)² = dt."],
+],
+stats: [
+[1,"La médiane de 2, 3, 100 est…",["3","35","100","2,5"],"Valeur centrale, peu sensible aux extrêmes."],
+[2,"Une corrélation de −0,9 indique…",["une forte relation linéaire négative","une absence de relation","une causalité négative","une relation positive faible"],"Corrélation ≠ causalité."],
+[3,"Dans y = a + b·x + ε estimé par MCO, b vaut…",["Cov(x,y)/Var(x)","Var(x)/Cov(x,y)","moyenne(y)/moyenne(x)","la corrélation toujours"],"C'est aussi la formule du bêta d'une action contre le marché."],
+[3,"Un R² de 0,30 signifie que…",["30 % de la variance de y est expliquée par le modèle","le modèle est juste 30 % du temps","la corrélation vaut 0,30","le coefficient vaut 0,30"],"Part de variance expliquée."],
+[4,"Une p-value de 0,03 signifie…",["si H0 est vraie, la proba d'un résultat au moins aussi extrême est 3 %","H0 a 3 % de chances d'être vraie","l'effet est de 3 %","le test a 3 % de puissance"],"Ce n'est pas la probabilité que H0 soit vraie."],
+[4,"Une série **stationnaire** (au sens faible) a…",["une moyenne et des autocovariances constantes dans le temps","une tendance linéaire","une variance croissante","aucune autocorrélation"],"Les prix ne le sont en général pas ; les rendements le sont souvent approximativement."],
+[5,"Régresser deux marches aléatoires indépendantes l'une sur l'autre expose à…",["une régression fallacieuse (R² élevé trompeur)","une multicolinéarité","un R² forcément nul","aucun problème"],"Granger-Newbold. D'où les tests de racine unitaire et la cointégration."],
+[5,"Un modèle **GARCH** sert à modéliser…",["la variance conditionnelle qui change dans le temps","la moyenne de long terme","le PIB","la liquidité"],"Il capte le clustering de volatilité."],
+[3,"L'hétéroscédasticité, c'est…",["une variance des résidus non constante","des résidus corrélés entre eux","des variables explicatives corrélées","une moyenne des résidus non nulle"],"Les MCO restent sans biais, mais les écarts-types usuels sont faux (utiliser White)."],
+],
+};

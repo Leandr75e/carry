@@ -1,0 +1,178 @@
+import { ITEMS, byId } from './pool.js';
+import { COLLECTION } from './content/lessons.js';
+
+const KEY = 'carry.v1';
+export const DOMS = { fin: 'Finance', py: 'Python', quant: 'Probas', logic: 'Logique' };
+export const GOALS = {
+  st: ['Sales & trading', { fin: .45, py: .2, quant: .2, logic: .15 }],
+  quant: ['Finance quantitative', { fin: .25, py: .35, quant: .3, logic: .1 }],
+  am: ['Asset management', { fin: .45, py: .25, quant: .2, logic: .1 }],
+  corp: ["Finance d'entreprise", { fin: .6, py: .15, quant: .15, logic: .1 }],
+  explore: ['Je découvre encore', { fin: .4, py: .3, quant: .2, logic: .1 }],
+};
+const fresh = () => ({
+  v: 1, name: '', goal: 'explore', dailyGoal: 60, placed: false, sound: true, exam: '',
+  xp: 0, bps: 50, puts: 1, streak: 0, best: 0, lastValid: '',
+  rating: { fin: 1100, py: 1100, quant: 1100, logic: 1100 }, n: 0,
+  days: {}, seen: {}, srs: {}, units: {}, code: {}, cards: [], badges: [], chests: {}, daily: {},
+  records: {}, notif: { slot: 18, on: false },
+});
+let S = fresh();
+try { const raw = localStorage.getItem(KEY); if (raw) S = { ...S, ...JSON.parse(raw) }; } catch {}
+export const state = () => S;
+export const hooks = {};
+export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+export function reset() { S = fresh(); save(); }
+export function exportData() { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
+export function importData(txt) {
+  const o = JSON.parse(decodeURIComponent(escape(atob(txt.trim()))));
+  if (o.v !== 1 || !o.rating) throw new Error('format');
+  S = { ...fresh(), ...o }; save();
+}
+
+export const dkey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const addDays = (key, n) => { const d = new Date(key + 'T12:00'); d.setDate(d.getDate() + n); return dkey(d); };
+const gap = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+export const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+export function composite(r = S.rating) {
+  const w = (GOALS[S.goal] || GOALS.explore)[1];
+  return Math.round(Object.keys(w).reduce((s, k) => s + w[k] * r[k], 0));
+}
+export function today() {
+  const k = dkey();
+  if (!S.days[k]) { const c = composite(); S.days[k] = { o: c, h: c, l: c, c, xp: 0, n: 0, ok: 0, q: {} }; }
+  return S.days[k];
+}
+// Série affichée : 0 si trop de jours manqués pour être protégés
+export function liveStreak() {
+  if (!S.lastValid) return 0;
+  const missed = gap(S.lastValid, dkey()) - 1;
+  return missed <= S.puts ? S.streak : 0;
+}
+export const dayDone = () => S.lastValid === dkey();
+
+export const LEVELS = [[0, 'Stagiaire'], [300, 'Summer analyst'], [900, 'Analyste'], [2000, 'Associate'], [4000, 'Vice President'], [7000, 'Director'], [12000, 'Managing Director'], [20000, 'Partner']];
+export function level() {
+  let i = 0; while (i + 1 < LEVELS.length && S.xp >= LEVELS[i + 1][0]) i++;
+  const next = LEVELS[i + 1];
+  return { i, name: LEVELS[i][1], next: next?.[1], pct: next ? (S.xp - LEVELS[i][0]) / (next[0] - LEVELS[i][0]) : 1, left: next ? next[0] - S.xp : 0 };
+}
+
+// Ajoute de l'XP ; renvoie les évènements à célébrer
+export function gain(xp) {
+  const ev = [], before = level().i, t = today();
+  S.xp += Math.round(xp); t.xp += Math.round(xp);
+  if (!dayDone() && t.xp >= S.dailyGoal) {
+    const k = dkey(); let used = 0;
+    if (!S.lastValid) S.streak = 1;
+    else {
+      const missed = gap(S.lastValid, k) - 1;
+      if (missed <= 0) S.streak++;
+      else if (missed <= S.puts) { S.puts -= missed; used = missed; S.streak++; }
+      else S.streak = 1;
+    }
+    S.lastValid = k; S.best = Math.max(S.best, S.streak); S.bps += 10;
+    ev.push({ type: 'day', streak: S.streak, used });
+  }
+  if (level().i > before) ev.push({ type: 'level', name: level().name });
+  save(); return ev;
+}
+export function count(key, n = 1) { const t = today(); t.q[key] = key === 'combo' ? Math.max(t.q[key] || 0, n) : (t.q[key] || 0) + n; save(); }
+
+// Elo avec correction du hasard
+export function answer(item, ok) {
+  const dom = item.dom, r = S.rating[dom];
+  const guess = item.type === 'mcq' ? 1 / item.o.length : 0;
+  const p = guess + (1 - guess) / (1 + 10 ** (((item.r || 700 + item.d * 150) - r) / 400));
+  const K = Math.max(14, 48 - S.n / 6);
+  S.rating[dom] = Math.min(1900, Math.max(700, r + K * ((ok ? 1 : 0) - p)));
+  S.n++;
+  const t = today(); t.n++; if (ok) t.ok++;
+  t.c = composite(); t.h = Math.max(t.h, t.c); t.l = Math.min(t.l, t.c);
+  if (ok) { count('correct'); if (dom === 'py') count('py'); if (dom === 'logic') count('brain'); }
+  if (item.id !== 'gen') {
+    S.seen[item.id] = Date.now();
+    const card = S.srs[item.id];
+    // Répétition espacée (boîtes de Leitner)
+    if (!ok) S.srs[item.id] = { box: 0, due: addDays(dkey(), 1) };
+    else if (card) {
+      card.box++;
+      if (card.box > 3) delete S.srs[item.id];
+      else card.due = addDays(dkey(), [1, 3, 7, 16][card.box]);
+    }
+  }
+  if (item.type === 'code' && ok) S.code[item.id] = true;
+  save();
+}
+export const dueReviews = () => Object.entries(S.srs).filter(([id, c]) => c.due <= dkey() && byId[id]).map(([id]) => byId[id]);
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export { shuffle };
+// Items proches du niveau (cible ~70 % de réussite), peu vus
+export function pickItems(filter, n, offset = -50) {
+  const scored = ITEMS.filter(filter).map(it => {
+    const target = S.rating[it.dom] + offset;
+    const age = S.seen[it.id] ? (Date.now() - S.seen[it.id]) / 864e5 : 30;
+    return { it, s: Math.abs(it.r - target) / 100 + Math.max(0, 7 - age) * 1.5 + Math.random() * 2.2 };
+  }).sort((a, b) => a.s - b.s);
+  return scored.slice(0, n).map(x => x.it);
+}
+
+const QUESTS = [
+  ['xp', () => S.dailyGoal, n => `Gagner ${n} XP`],
+  ['correct', () => 10, n => `Réussir ${n} questions`],
+  ['py', () => 3, n => `Réussir ${n} questions Python`],
+  ['game', () => 1, () => 'Jouer à un mini-jeu'],
+  ['brain', () => 1, () => 'Craquer un brainteaser'],
+  ['combo', () => 5, n => `Enchaîner ${n} bonnes réponses`],
+  ['lesson', () => 1, () => 'Terminer une unité du parcours'],
+];
+export function quests() {
+  const k = dkey(), t = today();
+  if (!t.quests) {
+    let h = hash(k); const pool = QUESTS.slice(1), ids = ['xp'];
+    while (ids.length < 3) { const i = h % pool.length; ids.push(pool.splice(i, 1)[0][0]); h = hash(k + ids.length + h); }
+    t.quests = ids; save();
+  }
+  return t.quests.map(id => {
+    const [, goal, label] = QUESTS.find(q => q[0] === id), n = goal();
+    const v = id === 'xp' ? t.xp : (t.q[id] || 0);
+    return { id, label: label(n), n, v: Math.min(v, n), done: v >= n };
+  });
+}
+export const chestReady = () => quests().every(q => q.done) && !S.chests[dkey()];
+export function openChest() {
+  if (!chestReady()) return null;
+  S.chests[dkey()] = true;
+  const bps = 20 + Math.floor(Math.random() * 41);
+  const left = COLLECTION.map((_, i) => i).filter(i => !S.cards.includes(i));
+  const card = left.length ? left[Math.floor(Math.random() * left.length)] : null;
+  if (card !== null) S.cards.push(card);
+  S.bps += bps; save(); return { bps, card };
+}
+export function buyPut() { if (S.puts >= 2 || S.bps < 100) return false; S.bps -= 100; S.puts++; save(); return true; }
+
+export const BADGES = [
+  ['first', 'Premier trade', 'Terminer une séance', () => S.n >= 5],
+  ['s3', 'Trois jours en position', 'Série de 3 jours', () => S.best >= 3],
+  ['s7', 'Semaine verte', 'Série de 7 jours', () => S.best >= 7],
+  ['s30', 'Long terme', 'Série de 30 jours', () => S.best >= 30],
+  ['s100', 'Buy and hold', 'Série de 100 jours', () => S.best >= 100],
+  ['n100', 'Volume', '100 réponses', () => S.n >= 100],
+  ['n500', 'Flow desk', '500 réponses', () => S.n >= 500],
+  ['code1', 'Hello, market', 'Premier exercice de code réussi', () => Object.keys(S.code).length >= 1],
+  ['code10', 'Desk quant', '10 exercices de code réussis', () => Object.keys(S.code).length >= 10],
+  ['fin1400', 'Cote finance 1400', 'Atteindre 1400 en finance', () => S.rating.fin >= 1400],
+  ['py1400', 'Cote Python 1400', 'Atteindre 1400 en Python', () => S.rating.py >= 1400],
+  ['mm', 'Teneur de marché', 'Finir le market maker en gain', () => (S.records.mm ?? 0) > 0],
+  ['sprint', 'Calculette humaine', '15 bonnes réponses au sprint', () => (S.records.sprint ?? 0) >= 15],
+  ['cards', 'Collectionneur', '10 fiches en collection', () => S.cards.length >= 10],
+];
+export function checkBadges() {
+  const got = BADGES.filter(b => !S.badges.includes(b[0]) && b[3]());
+  got.forEach(b => S.badges.push(b[0]));
+  if (got.length) save();
+  return got;
+}
+export function record(key, v) { const best = S.records[key]; if (best === undefined || v > best) { S.records[key] = v; save(); return true; } return false; }

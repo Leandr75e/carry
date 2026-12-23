@@ -1,0 +1,34 @@
+const V = 'carry-v1';
+const SHELL = ['/', 'css/app.css', 'manifest.webmanifest', 'icons/icon-192.png',
+  ...['app', 'store', 'pool', 'fx', 'session', 'games', 'editor', 'py', 'pyworker', 'placement', 'notify'].map(f => `js/${f}.js`),
+  ...['fin', 'quant', 'python', 'code', 'brain', 'lessons', 'gen'].map(f => `js/content/${f}.js`)];
+const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'carry-cdn').map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return;
+  if (CDN.includes(url.hostname)) {
+    // bibliothèques versionnées (Python, polices) : cache d'abord
+    e.respondWith(caches.open('carry-cdn').then(async c => {
+      const hit = await c.match(req); if (hit) return hit;
+      const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res;
+    }));
+  } else if (url.origin === location.origin) {
+    // l'app : réseau d'abord pour les mises à jour, cache hors ligne
+    e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(V).then(c => c.put(req, copy)); } return res; })
+      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('/'))));
+  }
+});
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch {}
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'Carry', { body: d.body || 'Ta séance du jour t’attend.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'carry-daily' }),
+    self.navigator.setAppBadge?.(1).catch(() => {}),
+  ]));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs[0] ? cs[0].focus() : self.clients.openWindow('/')));
+});
