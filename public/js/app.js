@@ -238,7 +238,7 @@ function me() {
   $('#ics').onclick = () => notify.calendar(s.notif.slot);
   $('#name').onchange = e => { s.name = e.target.value.trim(); store.save(); };
   $('#goal').onchange = e => { s.goal = e.target.value; store.save(); };
-  $('#dg').onchange = e => { s.dailyGoal = +e.target.value; const t = store.today(); delete t.quests; store.save(); };
+  $('#dg').onchange = e => { s.dailyGoal = +e.target.value; const t = store.today(); delete t.quests; store.save(); celebrate(store.gain(0)); me(); };
   $('#exam').onchange = e => { s.exam = e.target.value; store.save(); };
   $('#snd').onchange = e => { s.sound = e.target.checked; store.save(); };
   $('#redo').onclick = () => runPlacement(results, () => render());
