@@ -11,7 +11,7 @@ export const starsHTML = (n, cls = '') => `<span class="stars ${cls}" role="img"
 
 export function shell(game, level, ctx) {
   const g = byGame[game];
-  const el = overlay(`<header class="bar"><button class="x" aria-label="Quitter">✕</button><h2>${g.nom}</h2><span class="combo" aria-live="polite"></span></header><main></main><footer></footer>`, 'game arcade');
+  const el = overlay(`<header class="bar"><button class="x" aria-label="Quitter">✕</button><h2>${g.nom}</h2><span class="combo" aria-live="polite"></span></header><main></main><footer></footer>`, 'game arcade g-' + game);
   el.timers = [];
   const close = el.close;
   el.close = () => { el.timers.forEach(clearInterval); el.timers = []; close(); ctx.onClose?.(); };

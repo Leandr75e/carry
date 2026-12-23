@@ -323,8 +323,11 @@ td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-s
 .client{background:var(--ink);color:var(--deep);border-radius:18px 18px 18px 4px;padding:13px 16px;margin-bottom:12px;line-height:1.45}.client b{display:block;font-family:var(--disp)}
 .payoff.target .goal{fill:none;stroke:var(--gold);stroke-width:6;stroke-dasharray:2 7;stroke-linecap:round}
 .payoff.target .mine{fill:none;stroke:var(--up);stroke-width:3;stroke-linejoin:round}
-.draw.shake{animation:no .4s}.cost{margin:-6px 0 10px}
-.strikes{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:10px}
+.draw.shake{animation:no .4s}.cost{margin:-2px 0 6px}
+.g-structure .client{padding:9px 13px;margin-bottom:8px;font-size:.9rem;line-height:1.35}
+.g-structure .draw .payoff{height:clamp(112px,17dvh,170px);margin-bottom:6px}
+.g-structure .ticket{margin-top:8px}
+.strikes{display:flex;gap:4px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}.strikes button{flex:1 0 44px}
 .strikes button{min-height:40px;border-radius:9px;background:var(--card);font:650 .82rem var(--disp)}.strikes .on{background:var(--gold);color:var(--deep)}
 .trade{display:flex;flex-direction:column;gap:6px}
 .trade div{display:grid;grid-template-columns:64px 1fr 1fr;gap:8px;align-items:center}
@@ -394,5 +397,5 @@ td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-s
 .summary .bigxp::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,243,203,.28) 50%,transparent 60%);transform:translateX(-100%);animation:sweep 1.5s .5s ease-out;pointer-events:none}
 @keyframes sweep{to{transform:translateX(100%)}}
 /* Toute cible qu'on touche fait au moins 44 px */
-.keys button,.nudge button,.strikes button,.legs button{min-height:44px}.keys button{min-width:44px;height:44px}.strikes{grid-template-columns:repeat(4,1fr)}.legs span button{width:44px}
+.keys button,.nudge button,.strikes button,.legs button{min-height:44px}.keys button{min-width:44px;height:44px}.legs span button{width:44px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.prize{display:block}.reveal .box{display:none}}
