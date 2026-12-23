@@ -130,6 +130,11 @@ const NEWS = [
   ['La BCE surprend avec une baisse de taux', 1], ['Résultats trimestriels très au-dessus du consensus', 1], ['Annonce d’un programme de rachat d’actions', 1], ['Inflation en net repli', 1],
   ['Profit warning du leader du secteur', -1], ['Inflation bien plus forte que prévu', -1], ['Une agence abaisse la note souveraine', -1], ['Enquête du régulateur sur la société', -1],
 ];
+const tradeTip = (trades, res, bh) =>
+  !trades ? 'Tu n’as jamais pris position : rien gagné, rien perdu. Tente long ou short à la prochaine news.'
+  : trades > 10 ? 'Tu as beaucoup tourné : les frais grignotent la performance.'
+  : res > bh ? 'Tu as fait mieux qu’« acheter et garder » : tu as bien choisi tes moments.'
+  : 'Tu as fait moins bien qu’« acheter et garder » : une news déjà dans les prix ou mal lue, d’où l’intérêt de couper vite.';
 function trading() {
   const el = frame('Salle des marchés');
   intro(el, `<h3>Actif fictif, news fictives.</h3><p>Choisis <b>long</b>, <b>flat</b> ou <b>short</b>. Chaque changement de position coûte 0,05 % par unité échangée.</p><p>Le marché réagit souvent aux news… pas toujours.</p>`, () => {
@@ -172,7 +177,7 @@ function trading() {
         const res = Math.round((equity - 1) * 10000) / 100, bh = (p / 100 - 1) * 100;
         endScreen(el, {
           key: 'trade', value: res, label: 'Ta performance sur la séance',
-          lines: `<table><tr><td>Acheter et garder</td><td class="${bh >= 0 ? 'up' : 'down'}">${signed(bh)} %</td></tr><tr><td>Changements de position</td><td>${trades}</td></tr><tr><td>Coûts de transaction</td><td class="down">−${fr(costs * 100)} %</td></tr></table><p class="tip">${trades > 10 ? 'Tu as beaucoup tourné : les frais grignotent la performance.' : 'Une news déjà « dans les prix » ou mal lue : d’où l’intérêt de couper vite.'}</p>`,
+          lines: `<table><tr><td>Acheter et garder</td><td class="${bh >= 0 ? 'up' : 'down'}">${signed(bh)} %</td></tr><tr><td>Changements de position</td><td>${trades}</td></tr><tr><td>Coûts de transaction</td><td class="down">−${fr(costs * 100)} %</td></tr></table><p class="tip">${tradeTip(trades, res, bh)}</p>`,
           xp: 20 + (res > bh ? 20 : 0), again: trading, played: trades > 0,
         });
       }
