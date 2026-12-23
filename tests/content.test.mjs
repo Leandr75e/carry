@@ -52,3 +52,16 @@ test('rejouer le même jour ne fait bouger ni la cote ni les compteurs', () => {
   assert.equal(store.answer(gen, true), true);
   assert.equal(store.answer(gen, true), true);
 });
+
+test('une carte ne monte de boîte qu\'à son échéance', () => {
+  const s = store.state(), q = ITEMS.find(i => i.id === 'brain:0');
+  Object.assign(s, { days: {}, srs: {} });
+  store.answer(q, false);
+  for (let k = 0; k < 4; k++) store.answer(q, true);
+  assert.equal(s.srs[q.id].box, 0);
+  s.srs[q.id].due = store.dkey();
+  store.answer(q, true);
+  assert.equal(s.srs[q.id].box, 1);
+  store.answer(q, false);
+  assert.equal(s.srs[q.id].box, 0);
+});

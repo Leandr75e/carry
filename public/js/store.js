@@ -100,7 +100,7 @@ export function answer(item, ok) {
     const card = S.srs[item.id];
     // Répétition espacée (boîtes de Leitner)
     if (!ok) S.srs[item.id] = { box: 0, due: addDays(dkey(), 1) };
-    else if (card) {
+    else if (card && card.due <= dkey()) { // on ne monte de boîte qu'à l'échéance
       card.box++;
       if (card.box > 3) delete S.srs[item.id];
       else card.due = addDays(dkey(), [1, 3, 7, 16][card.box]);
