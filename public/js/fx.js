@@ -2,10 +2,15 @@ import { state } from './store.js';
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Code en lecture : chaque ligne revient à la ligne en gardant son indentation, rien ne sort de l'écran
+export const codeHTML = (code, cls = '', part = esc) => `<pre class="code ${cls}">${code.replace(/\n+$/, '').split('\n').map(l => {
+  const t = l.trimStart();
+  return `<span class="cl" style="--i:${l.length - t.length}">${t ? part(t) : ' '}</span>`;
+}).join('')}</pre>`;
 // Mini-markdown : ``` blocs, `code`, **gras**
 export function md(s) {
   return String(s).split('```').map((part, i) => i % 2
-    ? `<pre class="code">${esc(part.replace(/^\n|\n$/g, ''))}</pre>`
+    ? codeHTML(part.replace(/^\n|\n$/g, ''))
     : esc(part).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')).join('');
 }
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

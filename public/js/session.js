@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import { orderOk } from './pool.js';
-import { $, $$, md, esc, sound, confetti, countUp, overlay, toast, reward } from './fx.js';
+import { $, $$, md, esc, codeHTML, sound, confetti, countUp, overlay, toast, reward } from './fx.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 import { byGame } from './arcade/catalog.js';
 import { PALIERS } from './content/blocs.js';
@@ -47,7 +47,7 @@ export function runSession(items, opts = {}) {
     let body = '';
     if (item.type === 'mcq') {
       const order = store.shuffle(item.o.map((_, k) => k));
-      body = `<h2>${md(item.q)}</h2>${item.code ? `<pre class="code">${esc(item.code)}</pre>` : ''}
+      body = `<h2>${md(item.q)}</h2>${item.code ? codeHTML(item.code) : ''}
         <div class="opts">${order.map(k => `<button class="opt ${item.kind === 'out' ? 'mono' : ''}" data-k="${k}">${item.kind === 'out' ? esc(item.o[k]) : md(item.o[k])}</button>`).join('')}</div>`;
     } else if (item.type === 'num') {
       body = `<h2>${md(item.q)}</h2><form class="numform"><button type="button" class="pm" aria-label="Changer le signe">±</button>
@@ -217,8 +217,8 @@ export function runSession(items, opts = {}) {
       if (item.type === 'multi' && skipped) answerTxt = item.steps.map((st, n) => `<p>${n + 1}. <strong>${answerFr(st)}</strong> : ${md(st.e)}</p>`).join('');
       if (item.type === 'open' && skipped) answerTxt = `<p>${md(item.model)}</p>`;
       if (item.type === 'fill') answerTxt = `<p>Réponses : ${item.blanks.map((b, k) => `${k + 1}. <code>${esc(b[0])}</code>`).join('  ')}</p>`;
-      if (item.type === 'order') answerTxt = `<pre class="code">${esc(item.lines.join('\n'))}</pre>`;
-      if (item.type === 'code') answerTxt = `<pre class="code">${esc(item.sol)}</pre>`;
+      if (item.type === 'order') answerTxt = codeHTML(item.lines.join('\n'));
+      if (item.type === 'code') answerTxt = codeHTML(item.sol);
       if (skipped && item.type === 'mcq') $(`.opt[data-k="0"]`, main).classList.add('ok');
       if (skipped && item.type === 'bug') $(`.buglines [data-k="${item.bug}"]`, main).classList.add('ok');
     }
