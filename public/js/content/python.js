@@ -25,15 +25,20 @@ dicts: [
 [2,"Comment lire `d['x']` sans erreur si la clé peut manquer ?",["d.get('x', 0)","d.x","d['x'] or 0","d.read('x')"],"`d['x'] or 0` lèverait quand même une KeyError."],
 [3,"Lequel ne peut **pas** être une clé de dictionnaire ?",["une liste","un tuple de nombres","une chaîne","un entier"],"Les clés doivent être hashables, donc immuables."],
 [2,"`len(set([1, 2, 2, 3, 3, 3]))` vaut…",["3","6","2","1"],"Un set élimine les doublons."],
+[2,"Que teste `'AIR' in ptf` si `ptf` est un dictionnaire ?",["si 'AIR' est une clé","si 'AIR' est une valeur","si 'AIR' est une paire","si ptf est trié"],"`in` regarde les clés. Pour les valeurs : `ptf.values()`."],
+[2,"Comment parcourir les clés **et** les valeurs de `d` ?",["for k, v in d.items():","for k, v in d.keys():","for k, v in d.values():","for k, v in d.pairs():"],"`.items()` donne des tuples (clé, valeur)."],
 ],
 comprehensions: [
 [3,"`[x*x for x in range(4) if x % 2]` vaut…",["[1, 9]","[0, 4]","[0, 1, 4, 9]","[1, 3]"],"On garde les x impairs (1 et 3), puis on met au carré."],
 [3,"`{k: v for k, v in zip('ab', [1, 2])}` donne…",["{'a': 1, 'b': 2}","[('a',1),('b',2)]","{'ab': [1,2]}","{1: 'a', 2: 'b'}"],"Compréhension de dictionnaire."],
+[2,"Quelle compréhension met au carré chaque élément de `a` ?",["[x**2 for x in a]","[for x in a: x**2]","[x**2 in a for x]","[x in a for x**2]"],"L'expression d'abord, puis `for`."],
+[3,"Où placer un `if … else` dans une compréhension de liste ?",["avant le for : [a if c else b for x in s]","après le for : [a for x in s if c else b]","après la liste : [a for x in s] if c else b","nulle part : il faut écrire une vraie boucle"],"Après le `for`, on ne met qu'un filtre `if`, sans `else`."],
 ],
 objets: [
 [3,"À quoi sert `__init__` ?",["initialiser une instance à sa création","importer un module","détruire l'objet","déclarer les attributs privés de la classe"],"Le premier paramètre, `self`, est l'instance."],
 [3,"Comment attraper proprement une division par zéro ?",["try: ... except ZeroDivisionError: ...","if error: ...","catch (ZeroDivisionError) {}","try: ... else: ..."],"Attrape l'exception précise, évite le `except:` nu."],
 [4,"`a is b` teste…",["que a et b sont le même objet","que a et b ont la même valeur","que a hérite de b","que a est du type b"],"Pour la valeur : `==`. `is` sert surtout avec `None`."],
+[3,"Dans une méthode, que désigne `self` ?",["l'instance sur laquelle on appelle la méthode","la classe qui définit la méthode et ses attributs","le module dans lequel la classe est écrite","la méthode elle-même, pour l'appeler en boucle"],"`p.valeur()` revient à `Portefeuille.valeur(p)`."],
 ],
 numpy: [
 [3,"Avec `a = np.array([1, 2, 3])`, `a * 2` donne…",["array([2, 4, 6])","array([1, 2, 3, 1, 2, 3])","une erreur","array([[1, 2, 3], [1, 2, 3]])"],"NumPy vectorise. (Une **liste** × 2 serait répétée.)"],
@@ -46,6 +51,7 @@ pandas: [
 [4,"Calculer les rendements d'une Series `s` :",["s.pct_change()","s.diff()","s.cumsum()","s.rank()"],"`pct_change` = s/s.shift(1) − 1."],
 [4,"Une moyenne mobile 20 jours :",["s.rolling(20).mean()","s.mean(20)","s.shift(20).mean()","s.resample(20)"],"Les 19 premières valeurs sont NaN."],
 [5,"Différence entre `.loc` et `.iloc` ?",["loc sélectionne par étiquettes, iloc par positions","loc est pour les lignes, iloc pour les colonnes","iloc est plus ancien","aucune"],"Avec `.loc`, la borne de fin d'une tranche est **incluse**."],
+[4,"Garder les lignes où `close` dépasse 100 :",["df[df['close'] > 100]","df['close' > 100]","df.where('close', 100)","df[close > 100]"],"Le masque booléen sélectionne les lignes."],
 ],
 };
 // « Qu'affiche ce code ? » : [difficulté, unité, code, [bonne, ...leurres], explication]
@@ -72,6 +78,15 @@ export const OUTPUT = [
 [5,"numpy","import numpy as np\na = np.arange(6).reshape(2, 3)\nprint(a.sum(axis=0))",["[3 5 7]","[ 3 12]","15","[0 1 2]"],"axis=0 somme le long des lignes : un résultat par colonne."],
 [5,"numpy","import numpy as np\na = np.array([1, -2, 3])\nprint(np.where(a > 0, a, 0))",["[1 0 3]","[ 1 -2  3]","[0 2]","[True False True]"],"np.where choisit élément par élément."],
 [5,"pandas","import pandas as pd\ns = pd.Series([100, 110, 99])\nprint(round(s.pct_change().iloc[-1], 2))",["-0.1","-11.0","0.1","-0.11"],"99/110 − 1 = −10 %."],
+[3,"comprehensions","print([x if x > 0 else 0 for x in [-2, 3, -1]])",["[0, 3, 0]","[3]","[-2, 3, -1]","[2, 3, 1]"],"Avec `else`, chaque élément produit une valeur."],
+[3,"comprehensions","prix = {\"A\": 10, \"B\": 25}\nprint([k for k, v in prix.items() if v > 20])",["['B']","[25]","['A', 'B']","{'B': 25}"],"On filtre sur la valeur et on garde la clé."],
+[4,"comprehensions","print(sum(x for x in range(5) if x % 2 == 0))",["6","4","10","2"],"0 + 2 + 4 = 6. Sans crochets : un générateur."],
+[3,"dicts","d = {\"AIR\": 10}\nd[\"AIR\"] = 15\nd[\"BNP\"] = 5\nprint(len(d), sum(d.values()))",["2 20","3 30","2 30","3 20"],"Réaffecter une clé remplace sa valeur."],
+[3,"dicts","a = {1, 2, 3}\nb = {3, 4}\nprint(a & b, len(a | b))",["{3} 4","{3} 5","{1, 2} 4","{3, 4} 5"],"`&` : intersection. `|` : union, sans doublon."],
+[3,"objets","def ratio(a, b):\n    try:\n        return a / b\n    except ZeroDivisionError:\n        return None\n\nprint(ratio(1, 0), ratio(6, 3))",["None 2.0","0 2.0","None 2","ZeroDivisionError"],"L'erreur est attrapée ; `/` renvoie un float."],
+[4,"objets","class Compte:\n    def __init__(self, solde=0):\n        self.solde = solde\n    def depot(self, x):\n        self.solde += x\n\na, b = Compte(), Compte(50)\na.depot(10)\nprint(a.solde, b.solde)",["10 50","10 60","60 60","0 50"],"Chaque instance a son propre `solde`."],
+[4,"pandas","import pandas as pd\ndf = pd.DataFrame({\"close\": [100, 105, 102]})\nprint(df[\"close\"].diff().tolist())",["[nan, 5.0, -3.0]","[5.0, -3.0]","[0.0, 5.0, -3.0]","[nan, 5.0, 2.0]"],"La première ligne n'a pas de précédent : NaN."],
+[4,"pandas","import pandas as pd\ndf = pd.DataFrame({\"s\": [\"T\", \"B\", \"T\"], \"perf\": [2, 1, 4]})\nprint(df.groupby(\"s\")[\"perf\"].sum().to_dict())",["{'B': 1, 'T': 6}","{'B': 1, 'T': 2}","{'B': 1, 'T': 3}","{'B': 1, 'T': 4}"],"On additionne les performances de chaque groupe."],
 ];
 // Trouve le bug : toucher la ligne fautive (index à partir de 0)
 export const BUGS = [
@@ -86,6 +101,10 @@ export const BUGS = [
 {d:5,u:"numpy",t:"Volatilité annualisée",code:["import numpy as np","def vol_ann(r):","    sigma = np.std(r, ddof=1)","    return sigma * 252"],bug:3,fix:"return sigma * np.sqrt(252)",e:"La volatilité grandit avec la racine du temps."},
 {d:3,u:"objets",t:"Une classe Position",code:["class Position:","    def __init__(self, qty, px):","        self.qty = qty","        px = px","","    def valeur(self):","        return self.qty * self.px"],bug:3,fix:"self.px = px",e:"Sans self., l'attribut n'est jamais enregistré."},
 {d:2,u:"bases",t:"Intérêts composés",code:["capital = 1000","taux = 5","for an in range(10):","    capital *= 1 + taux","print(capital)"],bug:1,fix:"taux = 0.05",e:"5 % s'écrit 0.05, sinon on multiplie par 6 chaque année."},
+{d:3,u:"comprehensions",t:"Garder les rendements positifs",code:["def gains(rendements):","    garde = [r for r in rendements if r < 0]","    return garde","","print(gains([0.02, -0.01, 0.03]))"],bug:1,fix:"garde = [r for r in rendements if r > 0]",e:"Le filtre gardait les pertes."},
+{d:3,u:"dicts",t:"Valeur totale d'un portefeuille",code:["def valeur(qte, prix):","    total = 0","    for t in qte:","        total += qte[t] + prix[t]","    return total","","print(valeur({\"AIR\": 2}, {\"AIR\": 150}))"],bug:3,fix:"total += qte[t] * prix[t]",e:"Une valeur, c'est quantité × prix, pas leur somme."},
+{d:3,u:"objets",t:"Lire un prix saisi au clavier",code:["def lire_prix(texte):","    try:","        return float(texte)","    except KeyError:","        return None","","print(lire_prix(\"abc\"))"],bug:3,fix:"except ValueError:",e:"float(\"abc\") lève une ValueError : un except KeyError ne l'attrape pas."},
+{d:4,u:"pandas",t:"Rendements d'une série de cours",code:["import pandas as pd","def rendements(s):","    return s / s.shift(-1) - 1","","print(rendements(pd.Series([100, 110])))"],bug:2,fix:"return s / s.shift(1) - 1",e:"shift(-1) va chercher le cours du lendemain : c'est du look-ahead."},
 ];
 // Remets les lignes dans l'ordre
 export const ORDER = [

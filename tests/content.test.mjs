@@ -111,3 +111,10 @@ test('brainteaser du jour : aucun ne revient avant 24 jours', () => {
   assert.equal(n, 24);
   ids.forEach((id, k) => assert.ok(!ids.slice(Math.max(0, k - n + 1), k).includes(id), `${id} revient au jour ${k}`));
 });
+
+test('chaque unité Python a au moins 8 questions', () => {
+  const n = {};
+  for (const i of ITEMS.filter(x => x.dom === 'py' && x.type !== 'code')) n[i.u] = (n[i.u] || 0) + 1;
+  for (const [u, k] of Object.entries(n)) assert.ok(k >= 8, `${u} : ${k}`);
+  for (const u of ['comprehensions', 'dicts', 'objets', 'pandas']) assert.ok(n[u] >= 9, `${u} : ${n[u]}`);
+});

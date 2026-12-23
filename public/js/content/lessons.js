@@ -70,7 +70,8 @@ export const TRACKS = [
   ["Clé → valeur","`ptf = {\"AIR\": 10}` ; `ptf.get(\"BNP\", 0)` évite la KeyError ; `ptf.items()` pour parcourir."],
   ["set","Ensemble sans doublons, test d'appartenance très rapide."]]},
  {id:"comprehensions",nom:"Compréhensions",d:3,cards:[
-  ["Une ligne, lisible","`[p * q for p, q in lignes if q > 0]`. Aussi en dict `{k: v for …}` et en set."]]},
+  ["Une ligne, lisible","`[p * q for p, q in lignes if q > 0]`. Aussi en dict `{k: v for …}` et en set."],
+  ["Filtrer ou transformer","`[x for x in a if x > 0]` filtre. `[x if x > 0 else 0 for x in a]` transforme : le `if … else` passe devant le `for`."]]},
  {id:"objets",nom:"Erreurs et classes",d:4,cards:[
   ["try / except","Attrape l'exception **précise** : `except ValueError:`."],
   ["Classes","Une classe regroupe données (`self.x`) et comportements (méthodes)."]]},
