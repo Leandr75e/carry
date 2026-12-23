@@ -266,7 +266,7 @@ td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-s
 
 /* La tour et les jeux à niveaux */
 .stars{display:inline-flex;gap:4px;justify-content:center}
-.stars svg{width:34px;height:34px;fill:var(--deep);stroke:var(--line);stroke-width:1}
+.stars svg{width:34px;height:34px;fill:rgba(255,255,255,.07);stroke:#A8915A;stroke-width:1.5}
 .stars svg.on{fill:var(--gold);stroke:var(--gold)}
 .stars.mini{gap:1px}.stars.mini svg{width:13px;height:13px}
 .stars.pop svg{width:64px;height:64px;animation:starpop .5s cubic-bezier(.3,1.8,.5,1) backwards;animation-delay:calc(var(--i)*.22s)}
@@ -320,7 +320,7 @@ td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-s
 .levelled li>div{flex:1;min-width:0}.levelled b{display:block;font:750 1.1rem var(--disp)}.levelled small{display:block;color:var(--mut);line-height:1.35}
 .lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .lvls button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;border-radius:12px;background:var(--card);font:650 .8rem var(--disp);box-shadow:0 3px 0 var(--deep)}
-.lvls button:disabled{opacity:.35;box-shadow:none}
+.lvls button:disabled{box-shadow:none;background:transparent;border:1.5px dashed rgba(233,196,106,.45);color:var(--mut)}.lvls button:disabled>span:not(.stars)::after{content:" \1F512";font-size:.72rem;filter:grayscale(1)}
 
 .arcade .q>h3{margin-bottom:12px}
 .client{background:var(--ink);color:var(--deep);border-radius:18px 18px 18px 4px;padding:13px 16px;margin-bottom:12px;line-height:1.45}.client b{display:block;font-family:var(--disp)}

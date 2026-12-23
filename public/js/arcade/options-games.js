@@ -41,6 +41,8 @@ export function structure(level, ctx) {
     $('.send', el).onclick = send;
     $('.pass', el).onclick = () => next(false);
     draw();
+    const row = $('.strikes', el.main), on = $('.strikes .on', el.main); // le strike à la monnaie au centre de la rangée
+    row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
   }
   function add(t, q) {
     const k = t === 'stock' ? 100 : K, same = legs.find(l => l.t === t && l.K === k);
