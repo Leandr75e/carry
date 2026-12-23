@@ -1,4 +1,5 @@
 import * as store from './store.js';
+import { orderOk } from './pool.js';
 import { $, $$, md, esc, sound, confetti, countUp, overlay, toast } from './fx.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 
@@ -89,8 +90,7 @@ export function runSession(items, opts = {}) {
         sound('tick'); check.disabled = bank.children.length > 0;
       });
       check.onclick = () => {
-        const got = $$('.built button', main).map(b => item.lines[+b.dataset.k]);
-        const good = got.join('\n') === item.lines.join('\n');
+        const good = orderOk(item, $$('.built button', main).map(b => +b.dataset.k));
         built.classList.add(good ? 'ok' : 'ko'); check.remove();
         resolve(good);
       };

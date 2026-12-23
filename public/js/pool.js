@@ -17,4 +17,8 @@ ORDER.forEach((b, i) => add({ id: `ord:${i}`, type: 'order', dom: 'py', ...b }))
 CODE.forEach(c => add({ ...c, type: 'code', dom: 'py' }));
 BRAIN.forEach((b, i) => add({ id: `brain:${i}`, type: b.o ? 'mcq' : 'num', dom: 'logic', u: 'brain', tol: 0.001, ...b }));
 
+// got : indices des lignes dans l'ordre proposé par le joueur
+export const orderOk = (item, got) => got.length === item.lines.length && got.every((k, pos) =>
+  item.deps ? item.deps[k].every(d => got.slice(0, pos).includes(d)) : k === pos);
+
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
