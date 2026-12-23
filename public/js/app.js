@@ -299,7 +299,7 @@ function historiqueEntretiens() {
   return `<ul class="histo">${Object.entries(FAMILLES).map(([id, n]) => `<li><span>${n}</span><em aria-label="Scores : ${l.map(x => Math.round(x[id] * 100) + ' %').join(', ')}">${l.map(x => `<i style="height:${Math.max(6, x[id] * 100)}%"></i>`).join('')}</em><b>${Math.round(l.at(-1)[id] * 100)} %</b></li>`).join('')}</ul>`;
 }
 function faiblesse() {
-  const s = S(), f = pointFaible(s.days, s.itv || [], s.rating, store.dkey());
+  const s = S(), f = pointFaible(s.days, s.itv || [], s.rating, store.dkey(), s.cibles);
   const nom = f.type === 'dom' ? store.DOMS[f.id] : FAMILLES[f.id];
   return `<section class="faible"><h2>Ton point faible de la semaine</h2><p><b>${nom}</b>${f.taux === null ? ' : ta cote la plus basse' : ` : ${Math.round(f.taux * 100)} % de réussite`}.</p><button class="btn" id="travailler" data-type="${f.type}" data-id="${f.id}">M’entraîner</button></section>`;
 }

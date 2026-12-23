@@ -115,10 +115,7 @@ export function lancerEntretien(onClose, famille) {
 
   function terminer() {
     const b = bilan(res), gagne = store.gameXp('itv', xp), s = store.state();
-    if (!famille) {
-      (s.itv ||= []).push({ d: store.dkey(), ...b.scores });
-      s.itv = s.itv.slice(-30); store.count('entretien');
-    }
+    store.noterEntretien(b.scores, famille);
     o.classList.add('done');
     celebrate(store.gain(gagne));
     confetti(60); sound('win');

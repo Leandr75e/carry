@@ -18,7 +18,7 @@ const fresh = () => ({
   rating: { fin: 1100, py: 1100, quant: 1100, logic: 1100 }, n: 0,
   days: {}, seen: {}, srs: {}, units: {}, code: {}, cards: [], badges: [], chests: {}, daily: {},
   records: {}, notif: { slot: 18, on: false },
-  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {}, itv: [], week: null, cos: { got: [], accent: '', title: '' },
+  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {}, itv: [], week: null, cos: { got: [], accent: '', title: '' }, cibles: {},
 });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = { ...S, ...JSON.parse(raw) }; } catch {}
@@ -52,6 +52,13 @@ export function liveStreak() {
   if (!S.lastValid) return 0;
   const missed = gap(S.lastValid, dkey()) - 1;
   return missed <= S.puts ? S.streak : 0;
+}
+// Bilan d'entretien. Un point travaillé seul ne compte pas comme un entretien : il met à jour
+// le score de sa famille pour le point faible, jusqu'au prochain entretien complet.
+export function noterEntretien(scores, famille) {
+  if (famille) { (S.cibles ||= {})[famille] = { d: dkey(), s: scores[famille] }; save(); return; }
+  (S.itv ||= []).push({ d: dkey(), ...scores });
+  S.itv = S.itv.slice(-30); S.cibles = {}; count('entretien'); save();
 }
 export const dayDone = () => S.lastValid === dkey();
 // Jours manqués que les gels couvriront à la prochaine journée validée (0 : rien à signaler)

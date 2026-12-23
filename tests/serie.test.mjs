@@ -38,3 +38,17 @@ test('une sauvegarde d’avant le lot 6 se charge sans rien perdre', () => {
   assert.deepEqual([s.itv, s.blocs, s.cos.got], [[], {}, []]);
   assert.equal(store.semaine().length, 3);
 });
+
+test('point travaillé seul : le point faible bouge, sans entretien compté ni faux zéros', async () => {
+  const { pointFaible } = await import('../public/js/content/semaine.js');
+  mock.timers.enable({ apis: ['Date'] });
+  au('2027-02-02'); store.reset();
+  const s = store.state(), faible = () => pointFaible(s.days, s.itv, s.rating, store.dkey(), s.cibles);
+  store.noterEntretien({ calcul: .8, proba: .6, marche: 0, pitch: .7 });
+  assert.equal(faible().id, 'marche');
+  store.noterEntretien({ calcul: 0, proba: 0, marche: .9, pitch: 0 }, 'marche');
+  assert.deepEqual([s.itv.length, faible().id, faible().taux], [1, 'proba', .6]);
+  store.noterEntretien({ calcul: .9, proba: .9, marche: .2, pitch: .9 });
+  assert.deepEqual([s.itv.length, faible().id, s.cibles], [2, 'marche', {}]);
+  mock.timers.reset();
+});
