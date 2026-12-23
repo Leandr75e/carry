@@ -80,6 +80,15 @@ export function gain(xp) {
 }
 export function count(key, n = 1) { const t = today(); t.q[key] = key === 'combo' ? Math.max(t.q[key] || 0, n) : (t.q[key] || 0) + n; save(); }
 
+// XP d'un mini-jeu : pleine pour les 3 premières parties payées du jour, puis 0
+export const GAME_CAP = 3;
+export const playsLeft = key => GAME_CAP - (today().plays?.[key] || 0);
+export function gameXp(key, xp) {
+  if (!(xp > 0) || playsLeft(key) <= 0) return 0;
+  const t = today(); (t.plays ||= {})[key] = (t.plays[key] || 0) + 1; save();
+  return xp;
+}
+
 // Elo avec correction du hasard. Rejouer (question déjà vue aujourd'hui, ou code déjà réussi)
 // ne touche ni la cote, ni les compteurs : renvoie false pour ne pas donner d'XP non plus.
 export function answer(item, ok) {

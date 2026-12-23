@@ -115,7 +115,7 @@ export function runSession(items, opts = {}) {
     combo = good ? combo + 1 : 0;
     if (good) { ok++; if (fresh) store.count('combo', combo); }
     const mult = combo >= 5 ? 2 : combo >= 3 ? 1.5 : 1;
-    const gained = !fresh ? 0 : good ? Math.round((6 + item.d * 3) * mult * factor * (item.type === 'code' ? 2 : 1)) : (skipped ? 0 : 2);
+    const gained = !fresh || opts.noXp ? 0 : good ? Math.round((6 + item.d * 3) * mult * factor * (item.type === 'code' ? 2 : 1)) : (skipped ? 0 : 2);
     xp += gained;
     sound(good ? 'ok' : 'bad', combo);
     if (!timeLeft) $('.combo', el).textContent = combo >= 3 ? `×${mult} élan` : '';
@@ -132,7 +132,7 @@ export function runSession(items, opts = {}) {
       if (skipped && item.type === 'bug') $(`.buglines [data-k="${item.bug}"]`, main).classList.add('ok');
     }
     foot.className = 'feedback ' + (good ? 'ok' : 'ko');
-    foot.innerHTML = `<div class="fb"><h3>${good ? ['Exécuté.', 'Dans le mille.', 'Bien joué.', 'Propre.'][done % 4] : skipped ? 'La voici.' : 'Pas tout à fait.'}<span>${gained ? `+${gained} XP` : fresh ? '' : 'Déjà joué'}</span></h3>
+    foot.innerHTML = `<div class="fb"><h3>${good ? ['Exécuté.', 'Dans le mille.', 'Bien joué.', 'Propre.'][done % 4] : skipped ? 'La voici.' : 'Pas tout à fait.'}<span>${gained ? `+${gained} XP` : !fresh ? 'Déjà joué' : opts.noXp ? 'Plafond du jour' : ''}</span></h3>
       ${answerTxt}${item.fix && item.type === 'bug' ? `<p>Correction : <code>${esc(item.fix.trim())}</code></p>` : ''}${item.e ? `<p>${md(item.e)}</p>` : ''}</div>
       <button class="btn big next">Continuer</button>`;
     $('.next', foot).onclick = () => {

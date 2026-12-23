@@ -85,3 +85,10 @@ test('labo de payoffs : primes sans arbitrage', () => {
   assert.equal(Object.keys(STRATS).length, 10);
   assert.ok(Math.abs(pnl([leg('call', 1, 100)])(120) - 12.03) < 1e-9);
 });
+
+test('mini-jeux : XP pleine 3 fois par jour et par jeu', () => {
+  store.reset();
+  assert.equal(store.gameXp('mm', 0), 0);
+  assert.deepEqual([1, 2, 3, 4].map(() => store.gameXp('mm', 40)), [40, 40, 40, 0]);
+  assert.equal(store.gameXp('trade', 40), 40);
+});

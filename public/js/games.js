@@ -24,13 +24,18 @@ function frame(title) {
   return el;
 }
 const every = (el, ms, fn) => { const t = setInterval(fn, ms); el.timers.push(t); return t; };
-function endScreen(el, { key, value, label, lines, xp, again }) {
+// played = false : le joueur n'a rien fait, la partie ne compte ni en XP, ni en quête, ni en record
+function endScreen(el, { key, value, label, lines, xp, again, played = true }) {
   el.timers.forEach(clearInterval);
-  const best = store.record(key, value);
-  store.count('game');
-  celebrate(store.gain(xp));
+  const best = played && store.record(key, value);
+  if (played) store.count('game');
+  const got = played ? store.gameXp(key, xp) : 0;
+  celebrate(store.gain(got));
+  const rec = GAMES.find(g => g.id === key).rec, prev = store.state().records[key];
+  const why = !played ? 'Aucune action : cette partie ne rapporte pas d’XP.'
+    : got < xp ? `Ce jeu t’a déjà donné de l’XP ${store.GAME_CAP} fois aujourd’hui : reviens demain.` : '';
   if (best && value > 0) { confetti(); sound('win'); }
-  $('main', el).innerHTML = `<div class="summary"><p class="muted">${label}</p><div class="bigxp"><b>${esc(String(GAMES.find(g => g.id === key).rec(value)))}</b><span>${best ? 'Nouveau record' : `Record : ${GAMES.find(g => g.id === key).rec(store.state().records[key])}`}</span></div>${lines}<p class="xpline">+${xp} XP</p></div>`;
+  $('main', el).innerHTML = `<div class="summary"><p class="muted">${label}</p><div class="bigxp"><b>${esc(String(rec(value)))}</b><span>${best ? 'Nouveau record' : prev === undefined ? '' : `Record : ${rec(prev)}`}</span></div>${lines}<p class="xpline">+${got} XP</p>${why ? `<p class="muted">${why}</p>` : ''}</div>`;
   $('footer', el).innerHTML = `<button class="btn big again">Rejouer</button><button class="link done">Terminer</button>`;
   $('.again', el).onclick = () => { el.close(); again(); };
   $('.done', el).onclick = () => el.close();
@@ -74,7 +79,7 @@ function marketMaker() {
   intro(el, `<h3>Le sous-jacent : la somme de 5 dés.</h3><p>Tu cotes un <b>mid</b> et un <b>spread</b>. Des clients achètent à ton ask ou vendent à ton bid. Certains <b>connaissent déjà le résultat</b>.</p><p>Un dé est révélé à chaque tour. À la fin, ta position est réglée à la vraie somme.</p>`, () => {
     const dice = Array.from({ length: 5 }, () => 1 + Math.floor(Math.random() * 6));
     const total = dice.reduce((a, b) => a + b);
-    let round = 0, pos = 0, cash = 0, mid = 15, spread = 2; const hist = [];
+    let round = 0, pos = 0, cash = 0, mid = 15, spread = 2, quoted = false; const hist = [];
     const pnl = px => cash + pos * px;
     const draw = (log = '') => {
       $('.combo', el).textContent = `Tour ${round + 1}/5`;
@@ -88,6 +93,7 @@ function marketMaker() {
       $('footer', el).innerHTML = `<button class="btn big">Afficher mon prix</button>`;
       $$('.stepper button', el).forEach(b => b.onclick = () => {
         const [k, d] = b.dataset.s.split(',');
+        quoted = true;
         if (k === 'mid') mid = Math.min(30, Math.max(5, mid + +d)); else spread = Math.min(6, Math.max(1, spread + +d));
         sound('tick'); draw(log);
       });
@@ -112,7 +118,7 @@ function marketMaker() {
       endScreen(el, {
         key: 'mm', value: Math.round(res * 100) / 100, label: `La somme était ${total} (${dice.join(' + ')}). Ton P&L :`,
         lines: `<table><tr><th>Tour</th><th>Juste valeur</th><th>Ton mid</th><th>Spread</th></tr>${hist.map(h => `<tr><td>${h.round + 1}</td><td>${fr(h.fair)}</td><td class="${Math.abs(h.mid - h.fair) <= .5 ? 'up' : 'down'}">${fr(h.mid)}</td><td>${fr(h.spread)}</td></tr>`).join('')}</table><p class="tip">La juste valeur = dés visibles + 3,5 par dé caché. Centre ton prix dessus, élargis quand tu as peur des initiés, décale-le pour te débarrasser d’une position.</p>`,
-        xp: 20 + (res > 0 ? 20 : 0), again: marketMaker,
+        xp: 20 + (res > 0 ? 20 : 0), again: marketMaker, played: quoted,
       });
     };
     draw();
@@ -167,7 +173,7 @@ function trading() {
         endScreen(el, {
           key: 'trade', value: res, label: 'Ta performance sur la séance',
           lines: `<table><tr><td>Acheter et garder</td><td class="${bh >= 0 ? 'up' : 'down'}">${signed(bh)} %</td></tr><tr><td>Changements de position</td><td>${trades}</td></tr><tr><td>Coûts de transaction</td><td class="down">−${fr(costs * 100)} %</td></tr></table><p class="tip">${trades > 10 ? 'Tu as beaucoup tourné : les frais grignotent la performance.' : 'Une news déjà « dans les prix » ou mal lue : d’où l’intérêt de couper vite.'}</p>`,
-          xp: 20 + (res > bh ? 20 : 0), again: trading,
+          xp: 20 + (res > bh ? 20 : 0), again: trading, played: trades > 0,
         });
       }
     });
@@ -235,11 +241,14 @@ function payoff() {
 /* 5. Code rush */
 function rush() {
   const pool = store.pickItems(it => it.kind === 'out' && !['numpy', 'pandas'].includes(it.u) || it.type === 'bug', 20, 0);
-  let n = 0;
+  let n = 0, paid = false;
   runSession(pool, {
-    title: 'Code rush', timer: 90,
-    onAnswer: (_, ok) => ok && n++,
-    onEnd: () => { store.record('rush', n); store.count('game'); },
+    title: 'Code rush', timer: 90, noXp: store.playsLeft('rush') <= 0,
+    onAnswer: (_, ok, gained) => {
+      if (ok) n++;
+      if (gained && !paid) { paid = true; store.gameXp('rush', gained); } // la partie est comptée dès le premier XP
+    },
+    onEnd: ({ done }) => { if (done) { store.record('rush', n); store.count('game'); } },
   });
 }
 
