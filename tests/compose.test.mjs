@@ -12,7 +12,10 @@ test('séances de 5, 15 et 30 minutes : bonne taille, formats variés, jamais tr
     assert.ok(sansTriple(l), `${m} min : ${l.map(i => i.type).join(' ')}`);
     assert.ok(new Set(l.map(i => i.type)).size >= 4, `${m} min`);
     assert.equal(new Set(l.filter(i => i.id !== 'gen').map(i => i.id)).size, l.filter(i => i.id !== 'gen').length);
-    if (m >= 15) for (const t of ['mcq', 'num', 'multi', 'open', 'code', 'game']) assert.ok(l.some(i => i.type === t), `${m} min sans ${t}`);
+    if (m >= 15) for (const t of ['mcq', 'num', 'multi', 'open', 'game']) assert.ok(l.some(i => i.type === t), `${m} min sans ${t}`);
+    assert.equal(l.filter(i => i.bloc).length, PLAN[m].bloc);
+    assert.ok(l.every(i => i.type !== 'code' || i.step === 3), 'pas d’écriture libre hors bloc débloqué');
+    assert.ok(l.every(i => !i.bloc || i.step === 0), 'bloc jamais lu : on commence par lire');
     assert.ok(l.filter(i => i.u?.startsWith('d_')).length >= (m === 5 ? 2 : 6), 'les dérivés restent la colonne vertébrale');
   }
 });

@@ -6,11 +6,11 @@ import { unlocked } from './arcade/catalog.js';
 import { alternate } from './mix.js';
 
 export const LENGTHS = [5, 15, 30];
-// fix : bug à repérer ou lignes à remettre en ordre ; code : écrire seul
+// fix : bug à repérer ou lignes à remettre en ordre ; bloc : un bloc Python, au palier atteint
 export const PLAN = {
-  5: { mcq: 2, num: 2, fix: 1, open: 1, multi: 0, code: 0, game: 0 },
-  15: { mcq: 4, num: 3, multi: 1, open: 1, fix: 2, code: 1, game: 1 },
-  30: { mcq: 7, num: 5, multi: 2, open: 3, fix: 3, code: 2, game: 1 },
+  5: { mcq: 2, num: 2, fix: 1, open: 1, multi: 0, bloc: 0, game: 0 },
+  15: { mcq: 4, num: 3, multi: 1, open: 1, fix: 2, bloc: 1, game: 1 },
+  30: { mcq: 7, num: 5, multi: 2, open: 3, fix: 3, bloc: 2, game: 1 },
 };
 const GAMES = ['structure', 'arbitrage', 'kelly', 'arret', 'paires'];
 const isDeriv = it => !!it.u?.startsWith('d_');
@@ -51,12 +51,13 @@ export function composeSession(minutes, goal = '') {
   take(Math.ceil(o * 2 / 3), i => i.type === 'open' && isDeriv(i));
   take(o - Math.ceil(o * 2 / 3), i => i.type === 'open' && !isDeriv(i));
   take(need('fix'), i => i.type === 'bug' || i.type === 'order');
-  take(need('code'), i => i.type === 'code' && !store.state().code[i.id]);
-  // on commence doucement, le code au milieu, le jeu aux deux tiers
-  const code = list.filter(i => i.type === 'code'), rest = store.shuffle(list.filter(i => i.type !== 'code'));
+  // jamais d'écriture libre sur un bloc pas encore lu : on propose le palier atteint
+  const blocs = store.nextBlocs(plan.bloc);
+  // on commence doucement, les blocs au milieu, le jeu aux deux tiers
+  const rest = store.shuffle(list);
   const first = rest.findIndex(i => i.type === 'mcq' || i.type === 'num');
   if (first > 0) rest.unshift(...rest.splice(first, 1));
-  code.forEach((c, i) => rest.splice(Math.ceil(rest.length * (i + 1) / (code.length + 1)), 0, c));
+  blocs.forEach((c, i) => rest.splice(Math.ceil(rest.length * (i + 1) / (blocs.length + 1)), 0, c));
   if (plan.game) rest.splice(Math.ceil(rest.length * 2 / 3), 0, gameStep());
   return alternate(rest, () => generate(near));
 }
