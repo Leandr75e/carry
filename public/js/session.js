@@ -60,7 +60,7 @@ export function runSession(items, opts = {}) {
     } else if (item.type === 'multi') {
       body = `<p class="context">${md(item.q)}</p><ol class="steps-multi" aria-live="polite"></ol>`;
     } else if (item.type === 'game') {
-      body = `<h2>Pause jeu : ${byGame[item.game].nom}</h2><p>${byGame[item.game].sub}. Niveau ${item.level}.</p><button class="btn big play-game">Jouer</button>`;
+      body = `<h2>Pause jeu : ${byGame[item.game].nom}</h2><p>${byGame[item.game].sub.replace(/([^.!?])$/, '$1.')} Niveau ${item.level}.</p><button class="btn big play-game">Jouer</button>`;
     } else if (item.type === 'code') {
       body = `<h2>${md(item.t)}</h2><p>${md(item.p)}</p>${editorHTML(item.s)}
         <div class="row"><button class="btn run">Lancer les tests</button><button class="link hint">Indice</button></div><div class="output" aria-live="polite"></div>`;
