@@ -54,6 +54,12 @@ export function liveStreak() {
   return missed <= S.puts ? S.streak : 0;
 }
 export const dayDone = () => S.lastValid === dkey();
+// Jours manqués que les gels couvriront à la prochaine journée validée (0 : rien à signaler)
+export function joursGeles() {
+  if (!S.lastValid || dayDone()) return 0;
+  const missed = gap(S.lastValid, dkey()) - 1;
+  return missed > 0 && missed <= S.puts ? missed : 0;
+}
 
 export const LEVELS = [[0, 'Stagiaire'], [300, 'Summer analyst'], [900, 'Analyste'], [2000, 'Associate'], [4000, 'Vice President'], [7000, 'Director'], [12000, 'Managing Director'], [20000, 'Partner']];
 export function level() {
@@ -78,6 +84,8 @@ export function gain(xp) {
     S.lastValid = k; S.best = Math.max(S.best, S.streak); S.bps += 10;
     t.q.jour = 1;
     ev.push({ type: 'day', streak: S.streak, used });
+    // un gel de série tous les 7 jours d'affilée, 2 en réserve au maximum
+    if (S.streak % 7 === 0 && S.puts < 2) { S.puts++; ev.push({ type: 'gel', puts: S.puts }); }
   }
   if (level().i > before) ev.push({ type: 'level', name: level().name });
   save(); return ev;

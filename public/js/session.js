@@ -13,7 +13,8 @@ const answerFr = it => `${Number(it.a).toLocaleString('fr-FR', { maximumFraction
 const pending = [];
 export function celebrate(events) {
   for (const e of events) {
-    if (e.type === 'day') { confetti(); sound('win'); pending.push(`<strong>Journée validée.</strong> Série : ${e.streak} jour${e.streak > 1 ? 's' : ''}${e.used ? ` (${e.used} put exercé)` : ''}.`); store.hooks.day?.(); }
+    if (e.type === 'day') { confetti(); sound('win'); pending.push(`<strong>Journée validée.</strong> Série : ${e.streak} jour${e.streak > 1 ? 's' : ''}${e.used ? `. ${e.used > 1 ? `${e.used} gels utilisés pour les jours manqués` : '1 gel utilisé pour le jour manqué'} : ta série est gardée` : ''}.`); store.hooks.day?.(); }
+    if (e.type === 'gel') pending.push(`<strong>Gel de série gagné</strong> pour 7 jours d'affilée. En réserve : ${e.puts}/2.`);
     if (e.type === 'level') { confetti(); pending.push(`<strong>Promotion :</strong> tu passes ${e.name}.`); }
   }
   store.checkBadges().forEach(b => pending.push(`<strong>Badge débloqué :</strong> ${b[1]}`));

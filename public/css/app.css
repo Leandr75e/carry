@@ -458,3 +458,4 @@ pre.fill .hole:focus{border-style:solid;outline:none}pre.fill .hole.ok{border-co
 :root[data-accent=rubis]{--gold:#FF8C9E;--gold-d:#96303F;--line:rgba(255,140,158,.22);--metal:linear-gradient(180deg,#FFE4E8,#FF8C9E 52%,#C74C60)}
 :root[data-accent=amethyste]{--gold:#C9A2FF;--gold-d:#6B46A8;--line:rgba(201,162,255,.22);--metal:linear-gradient(180deg,#F1E6FF,#C9A2FF 52%,#8E63CE)}
 .seg.wrap{flex-wrap:wrap;border-radius:22px}.seg.wrap button{flex:1 1 30%}
+.gel{margin:10px 0;padding:11px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--vio);font-size:.92rem}

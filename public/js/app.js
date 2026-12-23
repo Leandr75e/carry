@@ -62,6 +62,7 @@ function home() {
     <header class="top"><h1>${s.name ? `Salut ${esc(s.name)}` : 'Salut'}</h1>
       <div class="chips"><span class="chip flame ${store.dayDone() ? 'lit' : ''}" title="Série">${flame()} ${streak}</span><span class="chip gold" title="Points de base">${fmt(s.bps)} bps</span></div></header>
     ${!notify.isStandalone() && notify.isIOS() ? `<button class="install">Installe Carry sur ton écran d’accueil pour les notifications</button>` : ''}
+    ${store.joursGeles() ? `<p class="gel" role="status"><b>${store.joursGeles() > 1 ? `${store.joursGeles()} jours manqués` : 'Un jour manqué'}.</b> Valide ta journée : ${store.joursGeles() > 1 ? 'tes gels couvriront le trou' : 'un gel couvrira le trou'} et ta série de ${s.streak} est gardée.</p>` : ''}
     <section class="hero">
       <div class="quotehead"><div><p>Ta cote</p><b class="big">${fmt(c)}</b></div><em class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}<small>${prevKey ? 'depuis ta dernière séance' : 'aujourd’hui'}</small></em></div>
       ${candles(days)}
@@ -288,7 +289,7 @@ function me() {
   view.innerHTML = `<header class="top"><h1>${s.name ? esc(s.name) : 'Moi'}</h1><div class="chips">${s.cos.title ? `<span class="chip gold">${esc(s.cos.title)}</span>` : ''}<span class="chip">${lv.name}</span></div></header>
     <section><h2>Tes cotes</h2><ul class="skills">${Object.entries(store.DOMS).map(([k, nom]) => `<li><span>${nom}</span><b>${Math.round(s.rating[k])}</b><i><u class="${k}" style="width:${Math.max(4, Math.min(100, (s.rating[k] - 700) / 10))}%"></u></i><small>${label(s.rating[k])}</small></li>`).join('')}</ul></section>
     <section><h2>Ton assiduité</h2>${heatmap()}<p class="muted">Série actuelle ${store.liveStreak()} j, record ${s.best} j. ${fmt(s.xp)} XP au total.</p>
-      <div class="rows"><button id="put" ${s.puts >= 2 || s.bps < 100 ? 'disabled' : ''}><span><b>Put de protection : ${s.puts}/2</b><small>Couvre ta série si tu manques un jour</small></span><em>100 bps</em></button></div></section>
+      <div class="rows"><button id="put" ${s.puts >= 2 || s.bps < 100 ? 'disabled' : ''}><span><b>Gels de série : ${s.puts}/2</b><small>Un jour manqué en consomme un. Un gagné tous les 7 jours d’affilée.</small></span><em>100 bps</em></button></div></section>
     ${recompenses()}
     <section><h2>Badges ${s.badges.length}/${store.BADGES.length}</h2><div class="badges">${store.BADGES.map(b => `<div class="${s.badges.includes(b[0]) ? 'got' : ''}"><i></i><b>${b[1]}</b><small>${b[2]}</small></div>`).join('')}</div></section>
     <section><h2>Fiches ${s.cards.length}/${COLLECTION.length}</h2><div class="fiches">${COLLECTION.map((c, i) => s.cards.includes(i) ? `<button class="fiche"><h3>${c[0]}</h3><code>${esc(c[1])}</code><p>${c[2]}</p></button>` : '<div class="fiche locked" aria-label="Fiche verrouillée">?</div>').join('')}</div></section>
