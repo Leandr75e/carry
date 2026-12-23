@@ -2,6 +2,7 @@
 import * as store from './store.js';
 import { generate } from './content/gen.js';
 import { multiItem } from './content/multi.js';
+import { ECONO_SORTIE } from './content/econo.js';
 import { unlocked } from './arcade/catalog.js';
 import { alternate } from './mix.js';
 
@@ -14,6 +15,7 @@ export const PLAN = {
 };
 const GAMES = ['structure', 'arbitrage', 'kelly', 'arret', 'paires'];
 const isDeriv = it => !!it.u?.startsWith('d_');
+const isEco = it => !!it.u?.startsWith('e_');
 
 export function gameStep(rnd = Math.random) {
   const a = store.state().arcade, open = [];
@@ -37,12 +39,16 @@ export function composeSession(minutes, goal = '') {
   const q = need('mcq'), qd = Math.ceil(q / 2);
   take(qd, i => i.type === 'mcq' && isDeriv(i));
   const autres = goal === 'quant' ? ['quant', 'py', 'quant', 'fin', 'logic'] : ['py', 'fin', 'quant', 'logic', 'py'];
-  for (let k = 0; k < q - qd; k++) take(1, i => i.type === 'mcq' && i.dom === autres[k % autres.length] && !isDeriv(i));
+  // en 15 et 30 minutes, une sortie de régression à lire prend la place d'un QCM
+  const lire = minutes > 5 && q > qd ? 1 : 0;
+  if (lire) { const gens = Object.values(ECONO_SORTIE); list.push(gens[Math.floor(Math.random() * gens.length)]()); }
+  for (let k = 0; k < q - qd - lire; k++) take(1, i => i.type === 'mcq' && i.dom === autres[k % autres.length] && !isDeriv(i));
   // calculs à chiffres neufs
   const seen = new Set();
   for (let k = 0, n = need('num'); k < n; k++) {
-    const wantDeriv = k % 3 !== 2;
-    const g = generate(i => near(i) && isDeriv(i) === wantDeriv && !seen.has(i.k || i.q)) || generate(near) || generate(() => true);
+    // les dérivés d'abord ; un calcul d'économétrie par tranche (le second en 5 minutes)
+    const eco = minutes === 5 ? k === 1 : k % 3 === 2;
+    const g = (eco ? generate(i => isEco(i) && near(i) && !seen.has(i.k)) || generate(i => isEco(i) && !seen.has(i.k)) : generate(i => near(i) && isDeriv(i) && !seen.has(i.k || i.q))) || generate(near) || generate(() => true);
     seen.add(g.k || g.q); list.push(g);
   }
   const used = new Set();
