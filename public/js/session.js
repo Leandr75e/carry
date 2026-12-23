@@ -112,7 +112,7 @@ export function runSession(items, opts = {}) {
   function resolve(good, skipped = false, factor = 1) {
     const item = items[i];
     const fresh = store.answer(item, good); done++;
-    combo = good ? combo + 1 : 0;
+    if (fresh) combo = good ? combo + 1 : 0; // une question déjà jouée ne touche pas à l'élan
     if (good) { ok++; if (fresh) store.count('combo', combo); }
     const mult = combo >= 5 ? 2 : combo >= 3 ? 1.5 : 1;
     const gained = !fresh || opts.noXp ? 0 : good ? Math.round((6 + item.d * 3) * mult * factor * (item.type === 'code' ? 2 : 1)) : (skipped ? 0 : 2);
