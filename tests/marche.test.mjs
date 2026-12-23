@@ -4,14 +4,16 @@ import { MARCHES, TOURS, nouvelleCotation, cotationValide, coter, pnl, noteMarch
 import { graine } from './calcul.test.mjs';
 
 const REF = {
-  entiers: ({ n }) => { let s = 0; for (let i = 1; i <= n; i++) s += i; return s; },
-  carres: ({ n }) => { let s = 0; for (let i = 1; i <= n; i++) s += i * i; return s; },
+  // centile : on compte les combinaisons en entiers exacts (BigInt), sans passer par les probabilités
+  centile: ({ n }) => { let c = new Map([[0, 1n]]); for (let k = 0; k < n; k++) { const d = new Map(); for (const [s, v] of c) for (let f = 1; f <= 6; f++) d.set(s + f, (d.get(s + f) || 0n) + v); c = d; }
+    const total = 6n ** BigInt(n); let cumul = 0n; for (let s = n; s <= 6 * n; s++) { cumul += c.get(s); if (cumul * 10n >= total * 9n) return s; } },
+  // E[max] = Σ P(max ≥ v)
+  maxi: ({ k }) => { let s = 0; for (let v = 1; v <= 100; v++) s += 1 - ((v - 1) / 100) ** k; return s; },
+  racine: ({ N }) => { let x = N; for (let i = 0; i < 60; i++) x = (x + N / x) / 2; return x; },
+  obligation: ({ n, c, y }) => { let v = 100; for (let t = 0; t < n; t++) v = (v + c) / (1 + y / 100); return v; },
   compose: ({ r, n }) => { let c = 100; for (let i = 0; i < n; i++) c += c * r / 100; return c; },
   rente: ({ r, n }) => { let v = 0; for (let t = 1; t <= n; t++) v += 100 / (1 + r / 100) ** t; return v; },
-  comb: ({ n }) => { let l = [1]; for (let i = 0; i < n; i++) l = [...l, 0].map((v, k, a) => v + (a[k - 1] || 0)); return l[4]; }, // triangle de Pascal
   primes: ({ N }) => { const no = new Set(); let c = 0; for (let i = 2; i < N; i++) if (!no.has(i)) { c++; for (let j = i * i; j < N; j += i) no.add(j); } return c; },
-  secondes: ({ d }) => d * 24 * 60 * 60 / 1000,
-  produit: ({ a, b, c }) => Array(c).fill(a * b).reduce((s, x) => s + x, 0),
 };
 
 test('market making : la vraie valeur de chaque grandeur est recalculée', () => {
