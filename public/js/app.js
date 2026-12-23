@@ -7,6 +7,7 @@ import { runSession, celebrate } from './session.js';
 import { startExam, EXAM_MINUTES } from './exam.js';
 import { composeSession, LENGTHS } from './compose.js';
 import { alternate } from './mix.js';
+import { lancerEntretien, DUREE } from './entretien.js';
 import { BLOCS, PALIERS, blocItem, blocById } from './content/blocs.js';
 import { multiItem } from './content/multi.js';
 import { GAMES, startGame } from './games.js';
@@ -71,6 +72,7 @@ function home() {
       <span><b>${store.dayDone() ? 'Encore' : 'Séance de'} ${sessionLength()} min</b><small>${store.dayDone() ? 'Journée validée. Le reste est du bonus.' : `${t.xp} / ${s.dailyGoal} XP pour garder ta série`}</small></span></button>
     <div class="seg lengths" role="group" aria-label="Durée de la séance">${LENGTHS.map(m => `<button data-len="${m}" class="${m === sessionLength() ? 'on' : ''}" aria-pressed="${m === sessionLength()}">${m} min</button>`).join('')}</div>
     ${towerCard()}
+    <section class="rows">${entretienRow()}</section>
     ${exam !== null && exam >= 0 ? `<p class="exam"><b>J−${exam}</b> avant tes examens</p>` : ''}
     <section><h2>Objectifs du jour</h2>
       <ul class="quests">${q.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.label}</span><em>${x.v}/${x.n}</em><i><u style="width:${x.v / x.n * 100}%"></u></i></li>`).join('')}</ul>
@@ -83,6 +85,7 @@ function home() {
     </section>`;
   countUp($('.big', view), c, c - delta);
   bindArcade();
+  bindEntretien();
   $('#play').onclick = dailySession;
   $$('[data-len]', view).forEach(b => b.onclick = () => { s.len = +b.dataset.len; store.save(); sound('tick'); home(); });
   $('.install')?.addEventListener('click', installSheet);
@@ -165,6 +168,8 @@ function examRow() {
 }
 
 /* ---------- Jeux ---------- */
+const entretienRow = () => `<button data-entretien><span><b>Entretien</b><small>Calcul mental, probas, market making, pitch</small></span><em>${DUREE} min</em></button>`;
+const bindEntretien = () => $$('[data-entretien]', view).forEach(b => b.onclick = () => { sound('tick'); lancerEntretien(() => render()); });
 function towerCard() {
   const t = towerStats();
   return `<button class="towercard" id="tower"><span class="mini" aria-hidden="true">${Array.from({ length: 8 }, (_, i) => 7 - i).map(i => `<i class="${S().boss[i] ? 'lit' : i === t.f ? 'here' : ''}"></i>`).join('')}</span>
@@ -182,11 +187,12 @@ function games() {
   const a = S().arcade;
   view.innerHTML = `<header class="top"><h1>Jeux</h1></header>
     ${towerCard()}
-    <div class="rows">${challengeRow()}</div>
+    <div class="rows">${entretienRow()}${challengeRow()}</div>
     <section><h2>Jeux à niveaux</h2><ul class="levelled">${CAT.map(g => `<li><span class="art" aria-hidden="true">${icon(g.id)}</span><div><b>${g.nom}</b><small>${g.sub}</small>
       <div class="lvls">${[1, 2, 3].map(lv => `<button data-g="${g.id}" data-lv="${lv}" ${unlocked(a, g.id, lv) ? '' : 'disabled'} aria-label="${g.nom}, niveau ${lv} : ${g.levels[lv - 1]}${unlocked(a, g.id, lv) ? '' : ', verrouillé'}"><span>Niveau ${lv}</span>${starsHTML(a[`${g.id}:${lv}`] || 0, 'mini')}</button>`).join('')}</div></div></li>`).join('')}</ul></section>
     <section><h2>Parties rapides</h2><div class="games">${GAMES.map(g => `<button class="game-${g.id}" data-q="${g.id}"><span class="art" aria-hidden="true">${ART[g.id]}</span><span><b>${g.nom}</b><small>${g.sub}</small>${S().records[g.id] !== undefined ? `<em>Record : ${g.rec(S().records[g.id])}</em>` : ''}</span></button>`).join('')}</div></section>`;
   bindArcade();
+  bindEntretien();
   $$('[data-lv]', view).forEach(b => b.onclick = () => { sound('tick'); launch(b.dataset.g, +b.dataset.lv, { onClose: () => render() }); });
   $$('[data-q]', view).forEach(b => b.onclick = () => { sound('tick'); startGame(b.dataset.q); watchClose(); });
 }

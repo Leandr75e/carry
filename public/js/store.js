@@ -17,7 +17,7 @@ const fresh = () => ({
   rating: { fin: 1100, py: 1100, quant: 1100, logic: 1100 }, n: 0,
   days: {}, seen: {}, srs: {}, units: {}, code: {}, cards: [], badges: [], chests: {}, daily: {},
   records: {}, notif: { slot: 18, on: false },
-  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {},
+  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {}, itv: [],
 });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = { ...S, ...JSON.parse(raw) }; } catch {}

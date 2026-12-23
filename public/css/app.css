@@ -264,6 +264,8 @@ td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-s
 .confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 .toast{position:fixed;left:16px;right:16px;top:calc(var(--sat) + 12px);max-width:520px;margin:0 auto;z-index:70;background:var(--ink);color:var(--deep);padding:13px 16px;border-radius:16px;box-shadow:0 16px 40px -10px #000;animation:drop .4s cubic-bezier(.2,.9,.3,1.3);transition:opacity .35s,transform .35s;pointer-events:none}
 .toast code{background:rgba(40,28,0,.09)}.toast.out{opacity:0;transform:translateY(-14px)}
+/* sur un bilan, l’annonce passe en bas pour ne pas cacher le titre */
+body:has(.overlay.done) .toast{top:auto;bottom:calc(var(--sab) + 92px)}
 @keyframes drop{from{transform:translateY(-90px)}}
 
 /* La tour et les jeux à niveaux */
@@ -436,3 +438,12 @@ pre.fill .hole{display:inline-block;width:auto;height:28px;margin:1px;font:600 1
 pre.fill .hole:focus{border-style:solid;outline:none}pre.fill .hole.ok{border-color:var(--up)}pre.fill .hole.ko{border-color:var(--down)}
 .tokens{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.tokens button{min-height:44px;min-width:44px;padding:8px 14px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font:600 14px var(--mono)}
 .bloc-nom{color:var(--mut);margin:-6px 0 10px}
+/* salle d'entretien */
+.itv .chrono{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.plan{list-style:none;padding:0;display:grid;gap:8px;margin:14px 0}.plan li{padding:12px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}.plan b{display:block}
+.quote{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quote input{min-width:0;font:700 1.2rem var(--disp)}.quote .err,.quote .btn{grid-column:1/-1;margin:0}.quote .err:empty{display:none}
+.mmlog{list-style:none;padding:0;display:grid;gap:6px;margin:10px 0}.mmlog li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--card);font-variant-numeric:tabular-nums}
+.inv{color:var(--mut);font-variant-numeric:tabular-nums;margin-bottom:10px}
+.pitchform{display:grid;gap:10px}.pitchform span{display:block;font-weight:650;margin-bottom:4px}.pitchform textarea{display:block;resize:vertical;min-height:64px}
+.familles{list-style:none;padding:0;display:grid;gap:12px;text-align:left}.familles li{display:grid;grid-template-columns:1fr auto;gap:6px}.familles i{grid-column:1/-1;height:8px;border-radius:99px;background:var(--card2);overflow:hidden}.familles u{display:block;height:100%;background:var(--metal);text-decoration:none}
+.faibles{list-style:none;padding:0;display:grid;gap:8px;text-align:left;margin-bottom:14px}.faibles li{padding:12px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}.faibles span{display:block;color:var(--mut)}
