@@ -1,0 +1,32 @@
+// Lecture de code et chasse au bug sur les thèmes de salle. Exercices originaux, exécutés par tests/check.py.
+
+// [difficulté, unité, code, [bonne sortie, ...leurres], explication]
+export const ATELIER_OUT = [
+[2,"pandas","import pandas as pd\ns = pd.Series([100, 110, 99])\nprint(s.pct_change().round(2).tolist())",["[nan, 0.1, -0.1]","[0.0, 0.1, -0.1]","[0.1, -0.1, nan]","[nan, 10.0, -11.0]"],"Le premier rendement n'existe pas, les suivants valent v(t)/v(t−1) − 1."],
+[3,"pandas","import pandas as pd\ns = pd.Series([1, 2, 3, 4])\nprint(s.rolling(3).mean().tolist())",["[nan, nan, 2.0, 3.0]","[1.0, 1.5, 2.0, 3.0]","[2.0, 3.0, nan, nan]","[nan, 1.5, 2.5, 3.5]"],"Il faut trois valeurs avant la première moyenne."],
+[2,"pandas","import pandas as pd\ns = pd.Series([10, 20, 30])\nprint(s.shift(1).tolist())",["[nan, 10.0, 20.0]","[20.0, 30.0, nan]","[11.0, 21.0, 31.0]","[30.0, 10.0, 20.0]"],"shift(1) fait descendre les valeurs : chaque ligne reçoit celle de la veille."],
+[2,"numpy","import numpy as np\na = np.array([1, 2, 3])\nprint((a * 2).tolist())",["[2, 4, 6]","[1, 2, 3, 1, 2, 3]","[3, 4, 5]","[1, 4, 9]"],"Un tableau multiplie terme à terme, à la différence d'une liste."],
+[3,"numpy","import numpy as np\na = np.array([[1, 2], [3, 4]])\nprint(a.sum(axis=0).tolist())",["[4, 6]","[3, 7]","[1, 2, 3, 4]","[10, 10]"],"axis=0 additionne les lignes : une somme par colonne."],
+[2,"numpy","import numpy as np\na = np.array([-2, 5, -1])\nprint(np.maximum(a, 0).tolist())",["[0, 5, 0]","[2, 5, 1]","[-2, 0, -1]","[5, 5, 5]"],"np.maximum compare chaque élément à 0 : c'est le payoff vectorisé."],
+[3,"numpy","import numpy as np\nz = np.random.default_rng(0).standard_normal((1000, 252))\nprint(z.shape, z.sum(axis=1).shape)",["(1000, 252) (1000,)","(1000, 252) (252,)","(252, 1000) (1000,)","(1000, 252) (1000, 1)"],"Une ligne par trajectoire ; axis=1 additionne les 252 jours."],
+[3,"numpy","import numpy as np\na = np.random.default_rng(42).random()\nb = np.random.default_rng(42).random()\nprint(a == b)",["True","False","None","nan"],"Même graine, même suite de tirages : la simulation est reproductible."],
+[4,"numpy","import numpy as np\np = np.array([0.0, 4.0, 8.0])\nprint(round(float(p.std(ddof=1) / np.sqrt(len(p))), 3))",["2.309","4.000","1.886","1.333"],"Écart-type 4, divisé par √3 : l'erreur standard."],
+[2,"fonctions","from math import erf, sqrt\nN = lambda x: 0.5 * (1 + erf(x / sqrt(2)))\nprint(N(0))",["0.5","0.0","1.0","0.3989"],"La moitié de la loi normale est sous zéro."],
+[2,"fonctions","from math import log\nprint(log(100 / 100))",["0.0","1.0","4.605","-4.605"],"ln(1) = 0 : à la monnaie, le premier terme de d1 disparaît."],
+[4,"fonctions","sigma, T = 0.2, 1\nd1 = (0 + sigma**2 / 2 * T) / (sigma * T**0.5)\nprint(round(d1, 2), round(d1 - sigma * T**0.5, 2))",["0.1 -0.1","0.2 0.0","0.1 0.1","-0.1 0.1"],"Taux nul à la monnaie : d1 = σ√T/2 et d2 = −σ√T/2."],
+[3,"pandas","import pandas as pd\ns = pd.Series({'A': 3, 'B': 9, 'C': 6})\nprint(s.rank(ascending=False).astype(int).tolist())",["[3, 1, 2]","[1, 3, 2]","[9, 6, 3]","[2, 1, 3]"],"Le rang est donné à chaque titre dans l'ordre d'origine."],
+[3,"pandas","import pandas as pd\ns = pd.Series({'A': 3, 'B': 9, 'C': 6})\nprint(s.nlargest(2).index.tolist())",["['B', 'C']","['C', 'B']","['A', 'C']","['A', 'B']"],"nlargest trie du plus grand au plus petit ; index donne les noms."],
+[2,"pandas","import pandas as pd\nw = pd.Series({'A': 2.0, 'B': 6.0})\nprint((w / w.sum()).tolist())",["[0.25, 0.75]","[2.0, 6.0]","[0.5, 0.5]","[0.33, 1.0]"],"Diviser par la somme donne des poids qui totalisent 1."],
+[2,"numpy","x = list(range(10))\ncut = int(len(x) * 0.8)\nprint(x[:cut][-1], x[cut:])",["7 [8, 9]","8 [9]","7 [7, 8, 9]","9 [8, 9]"],"x[:8] s'arrête à l'indice 7 ; x[8:] commence à 8."],
+[3,"numpy","import numpy as np\ny = np.array([1.0, -1.0, 1.0, 1.0])\np = np.array([0.5, -0.2, -0.1, 0.9])\nprint(float((np.sign(p) == np.sign(y)).mean()))",["0.75","0.50","1.00","0.25"],"Trois signes sur quatre sont bons."],
+[3,"numpy","import numpy as np\ny = np.array([1.0, 3.0])\np = np.array([2.0, 2.0])\nprint(float(np.mean((y - p) ** 2)))",["1.0","0.0","2.0","4.0"],"Les deux erreurs valent ±1, leur carré 1."],
+];
+
+export const ATELIER_BUGS = [
+{d:4,u:"pandas",t:"Ce backtest lit l'avenir",code:["import pandas as pd","close = pd.Series([100, 102, 101, 105])","ret = close.pct_change()","signal = (ret > 0).astype(int)","perf = (signal * ret).sum()"],bug:4,fix:"perf = (signal.shift(1) * ret).sum()",e:"Le signal du jour ne peut pas toucher le rendement qui a servi à le calculer.",test:"assert abs(perf - (101/102 - 1)) < 1e-9"},
+{d:3,u:"numpy",t:"La volatilité annualisée sort énorme",code:["import numpy as np","r = np.array([0.01, -0.01, 0.02, -0.02])","sigma_j = r.std(ddof=1)","vol_an = sigma_j * 252"],bug:3,fix:"vol_an = sigma_j * np.sqrt(252)",e:"La variance croît avec le temps, donc l'écart-type avec sa racine.",test:"assert vol_an < 1"},
+{d:4,u:"numpy",t:"Ce prix Monte-Carlo est trop haut",code:["import numpy as np","z = np.random.default_rng(0).standard_normal(200000)","ST = 100 * np.exp(0.05 + 0.2 * z)","payoff = np.maximum(ST - 100, 0)","prix = np.exp(-0.05) * payoff.mean()"],bug:2,fix:"ST = 100 * np.exp(0.05 - 0.5 * 0.2**2 + 0.2 * z)",e:"Il manque la correction −σ²/2 du mouvement brownien géométrique.",test:"assert abs(prix - 10.45) < 0.15"},
+{d:4,u:"fonctions",t:"Le put sort négatif",code:["from math import log, sqrt, exp, erf","N = lambda x: 0.5 * (1 + erf(x / sqrt(2)))","S, K, r, s, T = 100, 100, 0.05, 0.2, 1","d1 = (log(S / K) + (r + s**2 / 2) * T) / (s * sqrt(T))","d2 = d1 - s * sqrt(T)","put = K * exp(-r * T) * N(-d2) - S * N(d1)"],bug:5,fix:"put = K * exp(-r * T) * N(-d2) - S * N(-d1)",e:"Les deux N d'un put portent sur les opposés.",test:"assert abs(put - 5.5735) < 0.001"},
+{d:3,u:"pandas",t:"Le facteur value choisit les actions chères",code:["import pandas as pd","per = pd.Series({'A': 8, 'B': 30, 'C': 12, 'D': 45})","sel = per.nlargest(2).index.tolist()"],bug:2,fix:"sel = per.nsmallest(2).index.tolist()",e:"Value : on veut les multiples bas.",test:"assert sel == ['A', 'C']"},
+{d:4,u:"numpy",t:"Le test voit l'avenir par la normalisation",code:["import numpy as np","X = np.arange(100.0)","mu, sd = X.mean(), X.std()","train, test = X[:80], X[80:]","test_z = (test - mu) / sd"],bug:2,fix:"mu, sd = X[:80].mean(), X[:80].std()",e:"Moyenne et écart-type doivent venir de l'entraînement seul.",test:"assert abs(mu - 39.5) < 1e-9"},
+];

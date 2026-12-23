@@ -2,7 +2,7 @@ const V = 'carry-v2';
 const SHELL = ['/', 'css/app.css', 'manifest.webmanifest', 'icons/icon-192.png',
   ...['app', 'store', 'pool', 'fx', 'session', 'games', 'editor', 'py', 'pyworker', 'placement', 'notify', 'options', 'mix', 'exam', 'compose'].map(f => `js/${f}.js`),
   ...['models', 'catalog', 'algo', 'shell', 'options-games', 'desk-games', 'algo-game', 'career'].map(f => `js/arcade/${f}.js`),
-  ...['fin', 'quant', 'python', 'code', 'brain', 'lessons', 'gen', 'deriv', 'open', 'multi'].map(f => `js/content/${f}.js`)];
+  ...['fin', 'quant', 'python', 'code', 'brain', 'lessons', 'gen', 'deriv', 'open', 'multi', 'atelier', 'blocs'].map(f => `js/content/${f}.js`)];
 const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

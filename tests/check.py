@@ -221,6 +221,62 @@ for k, p, steps in json.loads(subprocess.check_output(['node', '--input-type=mod
 if seen != set(M):
     errors.append(('étapes', 'liste', str(seen ^ set(M))))
 
+# Blocs Python : chaque palier est exécuté
+js = "const m=await import('./public/js/content/blocs.js');const {orderOk}=await import('./public/js/pool.js');" \
+     "const perm=a=>a.length?a.flatMap((x,i)=>perm([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p])):[[]];" \
+     "console.log(JSON.stringify(m.BLOCS.map(b=>({...b,accepted:perm(b.order.lines.map((_,k)=>k)).filter(p=>orderOk({...b.order},p))}))))"
+def rempli(code, valeurs):
+    morceaux = code.split('___')
+    assert len(morceaux) == len(valeurs) + 1, 'nombre de trous'
+    return ''.join(m + v for m, v in zip(morceaux, list(valeurs) + ['']))
+for b in json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], cwd=root)):
+    who = 'bloc:' + b['id']
+    try:
+        read, fill, order, write = b['read'], b['fill'], b['order'], b['write']
+        out = run(read['code'] + ('\n' + read['probe'] if read.get('probe') else ''))
+        if read.get('probe') and out != read['o'][0]:
+            errors.append((who, 'lire', out, read['o'][0]))
+        ns = {}
+        bons = [x[0] for x in fill['blanks']]
+        exec(rempli(fill['code'], bons) + '\n' + fill['test'], ns)
+        for k, choix in enumerate(fill['blanks']):
+            for alt in choix[1:]:
+                exec(rempli(fill['code'], bons[:k] + [alt] + bons[k + 1:]) + '\n' + fill['test'], {})
+        manquants = [x for x in bons if x not in fill['tokens']]
+        if manquants or not 2 <= len(bons) <= 5:
+            errors.append((who, 'compléter : jetons ou nombre de trous', manquants, len(bons)))
+        ref = run('\n'.join(order['lines']) + '\n' + order['probe'])
+        for p in itertools.permutations(range(len(order['lines']))):
+            try:
+                same = run('\n'.join(order['lines'][k] for k in p) + '\n' + order['probe']) == ref
+            except Exception:
+                same = False
+            if same != (list(p) in b['accepted']):
+                errors.append((who, 'ordre : équivalent mais refusé' if same else 'ordre : accepté mais faux', p))
+                break
+        r = json.loads(_run(write['sol'], json.dumps(write['tests'])))
+        if r['error'] or not all(x['ok'] for x in r['results']):
+            errors.append((who, 'écrire : la solution échoue', r))
+        r = json.loads(_run(write['s'], json.dumps(write['tests'])))
+        if not r['error'] and all(x['ok'] for x in r['results']):
+            errors.append((who, 'écrire : le squelette passe déjà'))
+    except Exception as e:
+        errors.append((who, type(e).__name__, str(e)))
+
+# Chasse au bug de l'atelier : le code corrigé passe son contrôle, le code d'origine non
+for it in items:
+    if it['type'] == 'bug' and it.get('test'):
+        code = list(it['code'])
+        line = code[it['bug']]
+        code[it['bug']] = line[:len(line) - len(line.lstrip())] + it['fix'].strip()
+        for src, doit in (('\n'.join(code), True), ('\n'.join(it['code']), False)):
+            try:
+                exec(src + '\n' + it['test'], {}); ok = True
+            except Exception:
+                ok = False
+            if ok != doit:
+                errors.append((it['id'], 'bug', 'le corrigé échoue' if doit else 'le bug passe'))
+
 for e in errors[:30]:
     print('ÉCHEC', *e)
 print('erreurs :', len(errors))
