@@ -1,6 +1,6 @@
 // Primes du Payoff lab : Black-Scholes, taux nul, S = 100, volatilité 20 %, 1 an
 const S0 = 100, VOL = 0.2, T = 1;
-const N = x => { // loi normale centrée réduite (Abramowitz et Stegun 7.1.26)
+export const N = x => { // loi normale centrée réduite (Abramowitz et Stegun 7.1.26)
   const z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * z);
   const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
   return x >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;

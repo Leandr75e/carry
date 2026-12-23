@@ -23,4 +23,22 @@ stats: [
 [5,"Un modèle **GARCH** sert à modéliser…",["la variance conditionnelle qui change dans le temps","la tendance de long terme du prix, une fois le bruit quotidien retiré","le PIB","la liquidité"],"Il capte le clustering de volatilité."],
 [3,"L'hétéroscédasticité, c'est…",["une variance des résidus non constante","des résidus corrélés entre eux","des variables explicatives corrélées","une moyenne des résidus non nulle"],"Les MCO restent sans biais, mais les écarts-types usuels sont faux (utiliser White)."],
 ],
+paris: [
+[3, "Jeu favorable répété : miser **tout** son capital à chaque fois…", ["mène presque sûrement à la ruine", "maximise le capital le plus probable", "est la stratégie de Kelly", "ne change pas le risque"], "Une seule perte suffit. L'espérance est énorme, la médiane est nulle."],
+[4, "Pièce à 60 % de gagner, gain 1 pour 1. Fraction de Kelly ?", ["20 %", "60 %", "40 %", "10 %"], "f* = p − q/b = 0,6 − 0,4 = 0,2."],
+[4, "Miser **deux fois** la fraction de Kelly donne une croissance à long terme…", ["environ nulle", "deux fois plus forte", "inchangée", "quatre fois plus forte"], "La courbe de croissance est une parabole : au double de Kelly, on revient à zéro."],
+[5, "Tu peux lancer un dé jusqu'à 3 fois et garder une valeur. Au premier lancer, tu gardes à partir de…", ["5", "4", "3", "6"], "La suite (2 lancers) vaut 4,25 : on ne garde que 5 ou 6."],
+[5, "Une option américaine s'exerce quand…", ["sa valeur immédiate dépasse sa valeur de continuation", "son prix dépasse pour la première fois celui payé à l'achat", "le sous-jacent monte", "l'échéance approche à moins d'un mois"], "C'est un problème d'arrêt optimal, résolu à rebours."],
+[4, "Deux paris de même espérance : un prudent préfère celui qui a…", ["la variance la plus faible", "la variance la plus forte", "le gain maximal le plus élevé", "le plus de résultats possibles"], "L'aversion au risque : une fonction d'utilité concave pénalise la dispersion."],
+[6, "La « méthode » qui double la mise après chaque perte (martingale de casino)…", ["ne change pas l'espérance, et risque la ruine", "garantit un gain avec n'importe quel capital de départ fini", "rend le jeu favorable", "supprime la variance"], "Avec un capital fini, une série de pertes finit par arriver et coûte tout."],
+],
+backtest: [
+[3, "Le **biais d'anticipation** (look-ahead) d'un backtest, c'est…", ["utiliser une information pas encore connue à la date simulée", "tester la stratégie sur une période beaucoup trop courte", "oublier les dividendes", "se tromper de devise"], "Exemple classique : acheter au cours de clôture qui a servi à calculer le signal."],
+[4, "Une stratégie brillante sur les données passées et mauvaise ensuite est sans doute…", ["surapprise", "sous-capitalisée", "trop diversifiée", "mal couverte en change"], "Elle a appris le bruit. D'où le test hors échantillon."],
+[4, "Tu testes 100 stratégies au hasard au seuil de 5 %. Combien paraîtront « significatives » par chance ?", ["environ 5", "aucune", "environ 50", "exactement 1"], "C'est le problème des tests multiples."],
+[5, "Le **biais du survivant** consiste à…", ["ne garder que les titres ou fonds qui existent encore", "surpondérer les valeurs qui ont le plus monté récemment", "ignorer les frais", "lisser les rendements"], "Les faillites disparaissent de l'échantillon, la performance passée paraît trop belle."],
+[4, "Sharpe journalier moyen 0,1. Sharpe annualisé (252 jours) ≈", ["1,6", "25", "0,1", "0,4"], "× √252 ≈ 15,9."],
+[5, "Le **drawdown maximal** d'une courbe de capital est…", ["la plus forte baisse depuis un sommet précédent", "la moins bonne journée de toute la période testée", "la perte moyenne", "l'écart-type des rendements"], "C'est ce que l'investisseur vit vraiment."],
+[6, "Pourquoi ne pas mélanger au hasard les dates entre entraînement et test ?", ["le futur fuiterait dans l'entraînement", "les prix deviendraient stationnaires", "cela coûte trop de calcul", "les frais doubleraient"], "Sur des séries temporelles, on coupe dans l'ordre : passé pour apprendre, futur pour valider."],
+],
 };

@@ -8,11 +8,14 @@ export const TRACKS = [
  {id:"taux",nom:"Actualisation et taux",d:2,cards:[
   ["L'idée centrale","Un euro aujourd'hui vaut plus qu'un euro demain. Capitaliser : `FV = PV × (1+r)^n`. Actualiser : `PV = FV / (1+r)^n`."],
   ["VAN et TRI","**VAN** = somme des flux actualisés, investissement compris. **TRI** = le taux qui annule la VAN."],
-  ["Raccourcis de salle","1 bp = 0,01 %. Règle des 72 : un capital double en ≈ 72/r années. Perpétuité : `C / r`."]]},
+  ["Raccourcis de salle","1 bp = 0,01 %. Règle des 72 : un capital double en ≈ 72/r années. Perpétuité : `C / r`."],
+  ["Exemple chiffré","Un projet coûte 100 et rapporte 60 dans 1 an puis 60 dans 2 ans. À 8 % : `−100 + 60/1,08 + 60/1,08² = 7,0`. VAN positive : on investit. Le TRI, lui, vaut environ 13 %."]]},
  {id:"oblig",nom:"Obligations",d:3,cards:[
   ["La mécanique","Tu prêtes le **nominal**, tu reçois des **coupons**, puis le nominal à l'échéance. Le prix = somme des flux actualisés au rendement exigé."],
   ["La bascule","Taux ↑ ⇒ prix ↓. Coupon > rendement : prix au-dessus du pair. Coupon < rendement : sous le pair."],
-  ["Duration et convexité","`ΔP/P ≈ −D_mod × Δy + ½ × C × Δy²`. La duration est la pente, la convexité la courbure (amie du détenteur)."]]},
+  ["Duration et convexité","`ΔP/P ≈ −D_mod × Δy + ½ × C × Δy²`. La duration est la pente, la convexité la courbure (amie du détenteur)."],
+  ["Exemple chiffré","Nominal 100, coupon 4 %, 3 ans, rendement 5 % : `4/1,05 + 4/1,05² + 104/1,05³ = 97,28`. Sous le pair, car le coupon est inférieur au rendement."],
+  ["La duration à la main","Duration de Macaulay : moyenne des dates des flux, pondérée par leur valeur actuelle. Modifiée : `D / (1+y)`. Une duration de 7 perd environ 7 % si les taux prennent 100 bps."]]},
  {id:"courbe",nom:"Courbe des taux et banques centrales",d:4,cards:[
   ["La structure par terme","La courbe donne le taux en fonction de la maturité. Croissante : normale. Inversée : le marché anticipe des baisses de taux."],
   ["Spot et forward","`(1+s2)² = (1+s1) × (1+f)`. Le **forward** f est le taux implicite entre l'année 1 et l'année 2."],
@@ -28,19 +31,40 @@ export const TRACKS = [
  {id:"options",nom:"Options",d:3,cards:[
   ["Un droit, pas une obligation","**Call** : droit d'acheter au strike K. **Put** : droit de vendre. L'acheteur paie une **prime**."],
   ["Les payoffs","Call : `max(S−K, 0)`. Put : `max(K−S, 0)`. Le vendeur a le payoff opposé."],
-  ["La parité","`C − P = S − K·e^(−rT)`. Si elle est violée, il y a un arbitrage."]]},
+  ["La parité","`C − P = S − K·e^(−rT)`. Si elle est violée, il y a un arbitrage."],
+  ["Exemple chiffré","S = 100, K = 100, prime du call 8. À l'échéance, S = 115 : payoff 15, profit 7. S = 90 : tu ne l'exerces pas, profit −8. Point mort : 108."]]},
  {id:"greeks",nom:"Black-Scholes et grecques",d:5,cards:[
   ["Le tableau de bord","**Δ** (sous-jacent), **Γ** (variation du delta), **ν** véga (volatilité), **Θ** (temps), **ρ** (taux)."],
   ["La formule","`C = S·N(d1) − K·e^(−rT)·N(d2)`, avec `d1 = [ln(S/K) + (r+σ²/2)T] / σ√T` et `d2 = d1 − σ√T`."],
-  ["L'intuition","En couvrant le delta en continu, le risque disparaît : on price comme si tout rapportait le taux sans risque."]]},
+  ["L'intuition","En couvrant le delta en continu, le risque disparaît : on price comme si tout rapportait le taux sans risque."],
+  ["Couvrir en delta","Tu vends 1 000 calls de delta 0,5 : achète 500 actions. Si le cours monte, le delta monte aussi (gamma) : il faut racheter des actions, plus cher. C'est le coût d'être vendeur de gamma, payé par le thêta encaissé."]]},
  {id:"ptf",nom:"Portefeuille et MEDAF",d:4,cards:[
   ["Diversifier","La corrélation imparfaite réduit la volatilité sans sacrifier autant de rendement. C'est le seul « repas gratuit »."],
   ["MEDAF","`E[R] = rf + β × (E[Rm] − rf)`. Seul le risque de marché est rémunéré."],
-  ["Mesurer","**Sharpe** = (R − rf)/σ. **Alpha** = ce que le bêta n'explique pas."]]},
+  ["Mesurer","**Sharpe** = (R − rf)/σ. **Alpha** = ce que le bêta n'explique pas."],
+  ["Exemple chiffré","Deux actifs de volatilité 20 %, moitié-moitié. Corrélation 1 : 20 %. Corrélation 0 : `√(0,25×0,04 + 0,25×0,04) = 14,1 %`. Corrélation −1 : 0 %."]]},
  {id:"risque",nom:"Gestion des risques",d:4,cards:[
   ["Volatilité","Écart-type des rendements, annualisé par `√252`."],
   ["VaR et Expected Shortfall","**VaR 99 %** : seuil de perte dépassé 1 % du temps. **ES** : la perte moyenne quand on le dépasse."],
   ["Les grandes familles","Marché, crédit, contrepartie, liquidité, opérationnel. Le levier amplifie tout."]]},
+ {id:"micro",nom:"Microstructure et exécution",d:4,cards:[
+  ["Lire un carnet","Ordres limites empilés par prix. Acheter au marché consomme les vendeurs un niveau après l'autre : plus l'ordre est gros, plus le prix moyen s'éloigne."],
+  ["Ce que coûte un ordre","**Spread** (tu traverses), **impact** (tu pousses le prix), **risque de marché** (il bouge pendant que tu attends). Le surcoût se mesure en bps contre le prix d'arrivée."],
+  ["Exemple chiffré","Prix d'arrivée 50,00, prix moyen obtenu 50,06 sur 20 000 titres : `0,06 / 50 = 12 bps`, soit 1 200 €."],
+  ["Découper","**TWAP** : tranches égales dans le temps. **VWAP** : on suit le volume du marché. **Iceberg** : on cache la taille."]]},
+ {id:"strategies",nom:"Stratégies d'options",d:4,cards:[
+  ["Assurer","**Protective put** = action + put : un plancher. **Covered call** = action − call : un revenu contre la hausse abandonnée."],
+  ["Parier avec un budget","**Bull spread** = call K1 − call K2 : gain et perte bornés. **Collar** = action + put − call."],
+  ["Parier sur le mouvement","**Straddle** et **strangle** achetés : on est long volatilité. **Butterfly** et **condor** : on parie sur le calme, avec un risque borné."],
+  ["À toi de construire","Le Structureur, dans l'onglet Jeux, te fait assembler ces montages pour de vrais clients."]]},
+ {id:"credit",nom:"Crédit et swaps",d:4,cards:[
+  ["Le risque de crédit","**PD** (probabilité de défaut), **LGD** (perte si défaut), **EAD** (exposition). Perte attendue = `PD × LGD × EAD`."],
+  ["Spread et CDS","Le spread rémunère ce risque. Approximation : `spread ≈ PD × (1 − recouvrement)`. Le CDS est une assurance contre le défaut."],
+  ["Le swap de taux","Fixe contre variable sur un notionnel jamais échangé. Exemple : 10 M€, fixe 3 %, variable 3,5 % : le payeur du fixe reçoit 50 000 € sur l'année."]]},
+ {id:"change",nom:"Change et matières premières",d:3,cards:[
+  ["Lire une paire","`EUR/USD = 1,09` : 1 euro (base) vaut 1,09 dollar (cotation)."],
+  ["Le terme","`F = S × (1 + r_cotation) / (1 + r_base)`. Avec S = 1,10, r USD 5 %, r EUR 3 % : F ≈ 1,121."],
+  ["Courbes à terme","**Contango** : futures au-dessus du comptant (stockage, financement). **Backwardation** : en dessous, quand détenir le physique a de la valeur."]]},
 ]},
 {id:"quant",nom:"Probas et stats",units:[
  {id:"proba",nom:"Probabilités",d:2,cards:[
@@ -51,6 +75,15 @@ export const TRACKS = [
   ["Régression","`y = a + b·x + ε`, `b = Cov(x,y)/Var(x)`. Le bêta d'une action, c'est ça."],
   ["Séries temporelles","Les prix sont rarement stationnaires, les rendements le sont davantage. Attention aux régressions fallacieuses."],
   ["Volatilité changeante","Les jours agités s'enchaînent : **ARCH/GARCH** modélisent cette variance conditionnelle."]]},
+ {id:"paris",nom:"Paris et décisions",d:4,cards:[
+  ["L'espérance ne suffit pas","Un pari à 60 % qui double la mise est favorable. Tout miser à chaque fois mène pourtant à la ruine : ce qui compte en répétant, c'est la croissance, `E[ln(capital)]`."],
+  ["Le critère de Kelly","`f* = p − (1 − p) / b`, où b est le gain par euro misé. p = 0,6, b = 1 : miser 20 %. Au double, la croissance retombe à zéro."],
+  ["Savoir s'arrêter","On compare ce qu'on tient à la **valeur de continuation**, calculée à rebours. Dé à 6 faces : un lancer vaut 3,5, deux valent 4,25, trois valent 4,67."]]},
+ {id:"backtest",nom:"Backtester sans se mentir",d:5,cards:[
+  ["La règle d'or","Le signal de la date t n'utilise que des données connues en t, et s'applique au rendement **suivant**."],
+  ["Les trois pièges","**Look-ahead** (tricher avec le futur), **survivant** (oublier les morts), **surapprentissage** (coller au bruit)."],
+  ["Mesurer","Sharpe annualisé, drawdown maximal, rotation et frais. Et toujours un jeu de test jamais regardé."],
+  ["À toi","L'Arène des algos te fait écrire un robot et le juge sur des marchés qu'il n'a jamais vus."]]},
 ]},
 {id:"py",nom:"Reprise Python",units:[
  {id:"bases",nom:"Variables et types",d:1,cards:[

@@ -59,6 +59,24 @@ for it in items:
             if same != accepted:
                 errors.append((it['id'], 'équivalent mais refusé' if same else 'accepté mais faux', p))
 
+# Arène des algos : la solution de référence obtient trois étoiles, le squelette aucune
+refs = {1: "def signal(p):\n    m = sum(p[-20:]) / len(p[-20:])\n    return 1 if p[-1] > m else -1\n",
+        2: "def signal(p):\n    return (100 - p[-1]) / 3\n",
+        3: "def signal(p):\n    m = sum(p[-20:]) / len(p[-20:])\n    return 1 if p[-1] > m else -1\n"}
+algo_js = "const a=await import('./public/js/arcade/algo.js');const refs=%s;const out=[];" \
+          "for(const l of [1,2,3]) for(const [k,c] of [['ref',refs[l]],['start',a.ALGO[l].starter]])" \
+          "out.push([l,k,a.script(c,a.liveSet(l),a.ALGO[l].cost),a.ALGO[l].goal]);console.log(JSON.stringify(out))" % json.dumps(refs)
+for level, kind, script, goal in json.loads(subprocess.check_output(['node', '--input-type=module', '-e', algo_js], cwd=root)):
+    res = json.loads(_run(script, '[]'))
+    if res['error'] or '@@' not in res['stdout']:
+        errors.append(('algo', level, kind, res['error']))
+        continue
+    runs = json.loads(res['stdout'].split('@@')[1])['runs']
+    sharpe = sum(r[0] for r in runs) / len(runs)
+    stars = sum(sharpe >= g for g in goal)
+    if stars != (3 if kind == 'ref' else 0):
+        errors.append(('algo', level, kind, f'{stars} étoiles pour un Sharpe de {sharpe:.2f}'))
+
 for e in errors[:30]:
     print('ÉCHEC', *e)
 print('erreurs :', len(errors))

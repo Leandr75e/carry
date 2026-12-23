@@ -35,6 +35,30 @@ export const GENERATORS = [
     return num('quant', 'proba', 2, `Tu gagnes **${g} €** avec proba **${f(p)}**, sinon tu perds **${l} €**. Espérance ?`, a, 0.01, '€', `${f(p)}×${g} − ${f(1 - p)}×${l} = ${f(a)} €`); },
   () => { const n = ri(2, 4), a = 100 * (1 - 0.5 ** n);
     return num('quant', 'proba', 3, `Probabilité (en %) d'obtenir **au moins un pile** en **${n}** lancers ?`, a, 0.1, '%', `1 − (1/2)^${n} = ${f(a, 2)} %`); },
+  () => { const C = ri(5, 40, 5) * 10, r = ri(2, 9), n = ri(3, 8), a = C * (1 - (1 + r / 100) ** -n) / (r / 100);
+    return num('fin', 'taux', 4, `Rente de **${f(C)} €** par an pendant **${n} ans**, taux **${r} %**. Valeur actuelle ?`, a, a * 0.005, '€', `${C} × (1 − ${f(1 + r / 100)}^−${n}) / ${f(r / 100)} = ${f(a)} €`); },
+  () => { const s1 = ri(1, 4), s2 = s1 + pick([0.5, 1, 1.5, -0.5]), a = ((1 + s2 / 100) ** 2 / (1 + s1 / 100) - 1) * 100;
+    return num('fin', 'courbe', 4, `Taux spot 1 an **${f(s1)} %**, 2 ans **${f(s2)} %**. Taux forward 1 an dans 1 an, en % ?`, a, 0.06, '%', `(1 + ${f(s2)} %)² / (1 + ${f(s1)} %) − 1 = ${f(a)} %`); },
+  () => { const R = ri(6, 18), rf = ri(1, 4), s = ri(8, 25), a = (R - rf) / s;
+    return num('fin', 'ptf', 2, `Rendement **${R} %**, taux sans risque **${rf} %**, volatilité **${s} %**. Ratio de Sharpe ?`, a, 0.01, '', `(${R} − ${rf}) / ${s} = ${f(a)}`); },
+  () => { const a1 = ri(10, 30, 2), a2 = ri(10, 30, 2), rho = pick([-0.5, 0, 0.5]), a = 0.5 * Math.sqrt(a1 * a1 + a2 * a2 + 2 * rho * a1 * a2);
+    return num('fin', 'ptf', 5, `Portefeuille 50/50 : volatilités **${a1} %** et **${a2} %**, corrélation **${f(rho)}**. Volatilité du portefeuille, en % ?`, a, 0.1, '%', `0,5 × √(${a1}² + ${a2}² + 2 × ${f(rho)} × ${a1} × ${a2}) = ${f(a)} %`); },
+  () => { const pd = ri(1, 6), lgd = ri(4, 8) * 10, ead = ri(1, 20), a = pd / 100 * lgd / 100 * ead * 1000;
+    return num('fin', 'credit', 3, `PD **${pd} %**, LGD **${lgd} %**, exposition **${ead} M€**. Perte attendue, en milliers d'euros ?`, a, 0.5, 'k€', `${pd} % × ${lgd} % × ${ead} M€ = ${f(a)} k€`); },
+  () => { const N = ri(5, 50, 5), fix = ri(20, 40) / 10, v = fix + pick([-1.2, -0.5, 0.4, 0.9, 1.5]), a = N * (v - fix) * 10;
+    return num('fin', 'credit', 4, `Swap de **${N} M€** : tu paies le fixe **${f(fix)} %**, tu reçois le variable **${f(v)} %**. Flux net annuel en k€ (négatif si tu paies) ?`, a, 0.5, 'k€', `${N} M€ × (${f(v)} − ${f(fix)}) % = ${f(a)} k€`); },
+  () => { const S = pick([1.05, 1.08, 1.1, 1.2]), rq = ri(2, 6), rb = ri(1, 5), a = S * (1 + rq / 100) / (1 + rb / 100);
+    return num('fin', 'change', 4, `EUR/USD au comptant **${f(S)}**, taux USD **${rq} %**, taux EUR **${rb} %**. Cours à terme 1 an (4 décimales) ?`, a, 0.0015, '', `${f(S)} × ${f(1 + rq / 100)} / ${f(1 + rb / 100)} = ${f(a, 4)}`); },
+  () => { const p0 = ri(20, 80, 5), bps = ri(4, 30), q = ri(5, 50, 5) * 1000, a = bps;
+    return num('fin', 'micro', 3, `Prix d'arrivée **${p0} €**, prix moyen obtenu **${f(p0 * (1 + bps / 1e4), 4)} €** pour **${f(q)}** titres achetés. Surcoût en bps ?`, a, 0.2, 'bps', `(prix obtenu / ${p0} − 1) × 10 000 = ${bps} bps`); },
+  () => { const q1 = ri(1, 5) * 100, q2 = ri(1, 5) * 100, p1 = ri(20, 60), p2 = p1 + ri(1, 5), a = (q1 * p1 + q2 * p2) / (q1 + q2);
+    return num('fin', 'micro', 2, `Échanges : **${q1}** titres à **${p1} €** puis **${q2}** à **${p2} €**. VWAP ?`, a, 0.01, '€', `(${q1}×${p1} + ${q2}×${p2}) / ${q1 + q2} = ${f(a)} €`); },
+  () => { const V = ri(1, 20), s = pick([0.8, 1, 1.5, 2]), a = V * 1000 * s / 100 * 2.33;
+    return num('fin', 'risque', 4, `Portefeuille **${V} M€**, volatilité journalière **${f(s)} %**, loi normale. VaR 99 % à 1 jour, en k€ (quantile 2,33) ?`, a, a * 0.01, 'k€', `${V} M€ × ${f(s)} % × 2,33 = ${f(a, 0)} k€`); },
+  () => { const p = pick([55, 60, 65, 70, 75, 80]), b = pick([1, 2]), a = (p / 100 - (1 - p / 100) / b) * 100;
+    return num('quant', 'paris', 4, `Proba de gagner **${p} %**, gain de **${b} €** par euro misé. Fraction de Kelly, en % ?`, a, 0.6, '%', `${f(p / 100)} − ${f(1 - p / 100)} / ${b} = ${f(a)} %`); },
+  () => { const prev = pick([1, 2, 5]), se = pick([90, 95, 99]), fp = pick([2, 5, 10]), a = 100 * prev * se / (prev * se + (100 - prev) * fp);
+    return num('quant', 'proba', 5, `Fraude dans **${prev} %** des transactions. L'alarme détecte **${se} %** des fraudes et sonne à tort dans **${fp} %** des cas sains. Si elle sonne, proba de fraude, en % ?`, a, 0.6, '%', `${prev}×${se} / (${prev}×${se} + ${100 - prev}×${fp}) = ${f(a, 1)} %`); },
 ];
 
 export const MENTAL = level => {

@@ -16,6 +16,7 @@ const fresh = () => ({
   rating: { fin: 1100, py: 1100, quant: 1100, logic: 1100 }, n: 0,
   days: {}, seen: {}, srs: {}, units: {}, code: {}, cards: [], badges: [], chests: {}, daily: {},
   records: {}, notif: { slot: 18, on: false },
+  arcade: {}, boss: {}, challenge: {}, algo: {},
 });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = { ...S, ...JSON.parse(raw) }; } catch {}
@@ -183,6 +184,23 @@ function settle() {
 }
 export function buyPut() { if (S.puts >= 2 || S.bps < 100) return false; settle(); S.bps -= 100; S.puts++; save(); return true; }
 
+// Jeux à niveaux : chaque nouvelle étoile rapporte, le défi du jour une fois par jour ;
+// rejouer sans progresser ne donne qu'un peu d'XP, plafonné comme les autres mini-jeux.
+export const STAR_XP = 30, DAILY_XP = 50, REPLAY_XP = 10;
+export function arcadeResult(key, stars, daily = false) {
+  const prev = S.arcade[key] || 0; let xp = 0, bonus = 0;
+  if (stars > prev) { xp = (stars - prev) * STAR_XP; S.arcade[key] = stars; }
+  if (daily && stars && !S.challenge[dkey()]) { S.challenge[dkey()] = stars; bonus = DAILY_XP; S.bps += 15; }
+  if (!xp && !bonus && stars) xp = gameXp(key.split(':')[0], REPLAY_XP);
+  count('game'); save();
+  return { xp: xp + bonus, bonus, fresh: Math.max(0, stars - prev) };
+}
+export function bossWin(i) {
+  if (S.boss[i]) return { xp: 0, bps: 0 };
+  S.boss[i] = dkey(); S.bps += 50; save();
+  return { xp: 80, bps: 50 };
+}
+
 export const BADGES = [
   ['first', 'Premier trade', 'Terminer une séance', () => S.n >= 5],
   ['s3', 'Trois jours en position', 'Série de 3 jours', () => S.best >= 3],
@@ -198,6 +216,10 @@ export const BADGES = [
   ['mm', 'Teneur de marché', 'Finir le market maker en gain', () => (S.records.mm ?? 0) > 0],
   ['sprint', 'Calculette humaine', '15 bonnes réponses au sprint', () => (S.records.sprint ?? 0) >= 15],
   ['cards', 'Collectionneur', '10 fiches en collection', () => S.cards.length >= 10],
+  ['floor1', 'Embauché', 'Battre le premier boss', () => !!S.boss[0]],
+  ['floor4', 'Front office', 'Battre quatre boss', () => Object.keys(S.boss).length >= 4],
+  ['floor8', 'Corner office', 'Atteindre le sommet de la tour', () => !!S.boss[7]],
+  ['algo', 'Robot rentable', 'Trois étoiles dans l’arène des algos', () => Object.entries(S.arcade).some(([k, v]) => k.startsWith('algo') && v === 3)],
 ];
 export function checkBadges() {
   const got = BADGES.filter(b => !S.badges.includes(b[0]) && b[3]());

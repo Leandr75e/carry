@@ -125,7 +125,7 @@ export function runSession(items, opts = {}) {
 
     let answerTxt = '';
     if (!good) {
-      if (item.type === 'num') answerTxt = `<p>Réponse : <strong>${fr(Math.round(item.a * 100) / 100)} ${item.unit || ''}</strong></p>`;
+      if (item.type === 'num') answerTxt = `<p>Réponse : <strong>${Number(item.a).toLocaleString('fr-FR', { maximumFractionDigits: item.tol < .005 ? 4 : 2 })} ${item.unit || ''}</strong></p>`;
       if (item.type === 'order') answerTxt = `<pre class="code">${esc(item.lines.join('\n'))}</pre>`;
       if (item.type === 'code') answerTxt = `<pre class="code">${esc(item.sol)}</pre>`;
       if (skipped && item.type === 'mcq') $(`.opt[data-k="0"]`, main).classList.add('ok');

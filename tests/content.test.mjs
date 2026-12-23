@@ -105,10 +105,10 @@ test('test de niveau refait : la bougie du jour garde son ouverture', () => {
   assert.deepEqual([store.today().o, store.today().h, store.today().l, store.today().c], [1490, 1510, 1200, 1200]);
 });
 
-test('brainteaser du jour : aucun ne revient avant 24 jours', () => {
+test('brainteaser du jour : aucun ne revient avant un tour complet', () => {
   const n = ITEMS.filter(i => i.dom === 'logic').length;
-  const ids = Array.from({ length: 60 }, (_, k) => store.dailyBrain(store.addDays('2026-12-23', k)).id);
-  assert.equal(n, 24);
+  const ids = Array.from({ length: 90 }, (_, k) => store.dailyBrain(store.addDays('2026-12-23', k)).id);
+  assert.ok(n >= 38);
   ids.forEach((id, k) => assert.ok(!ids.slice(Math.max(0, k - n + 1), k).includes(id), `${id} revient au jour ${k}`));
 });
 

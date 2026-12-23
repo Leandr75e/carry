@@ -8,6 +8,9 @@ import { GAMES, startGame } from './games.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 import { runPlacement, label } from './placement.js';
 import * as notify from './notify.js';
+import { CAT, unlocked } from './arcade/catalog.js';
+import { launch, tower, towerStats, dailyChallenge, playChallenge, icon } from './arcade/career.js';
+import { starsHTML } from './arcade/shell.js';
 
 const view = $('#view');
 const S = () => store.state();
@@ -66,16 +69,19 @@ function home() {
     <button class="btn play" id="play">
       <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" class="v" style="stroke-dasharray:${pct * 113} 113"/></svg>
       <span><b>${store.dayDone() ? 'Encore une séance' : 'Lancer la séance du jour'}</b><small>${store.dayDone() ? 'Journée validée. Le reste est du bonus.' : `${t.xp} / ${s.dailyGoal} XP pour garder ta série`}</small></span></button>
+    ${towerCard()}
     ${exam !== null && exam >= 0 ? `<p class="exam"><b>J−${exam}</b> avant tes examens</p>` : ''}
     <section><h2>Objectifs du jour</h2>
       <ul class="quests">${q.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.label}</span><em>${x.v}/${x.n}</em><i><u style="width:${x.v / x.n * 100}%"></u></i></li>`).join('')}</ul>
       ${s.chests[store.dkey()] ? '<p class="muted">Coffre du jour ouvert. Un nouveau demain.</p>' : store.chestReady() ? '<button class="btn chest ready">Ouvrir le coffre</button>' : '<p class="muted">Remplis les trois pour ouvrir le coffre : des bps et une fiche à collectionner.</p>'}
     </section>
     <section class="rows">
+      ${challengeRow()}
       <button id="brain"><span><b>Brainteaser du jour</b><small>${dailyDone ? (dailyDone === 'ko' ? 'Tenté, pas trouvé. Nouveau demain.' : dailyDone === 'ok' ? 'Résolu. Rendez-vous demain.' : 'Fait. Rendez-vous demain.') : daily.t}</small></span><em>${dailyDone ? (dailyDone === 'ko' ? '✕' : '✓') : '+40 XP'}</em></button>
       <button id="review" ${due ? '' : 'disabled'}><span><b>Revoir mes erreurs</b><small>${due ? 'Au bon moment, pour que ça reste' : 'Rien à revoir aujourd’hui'}</small></span><em>${due || ''}</em></button>
     </section>`;
   countUp($('.big', view), c, c - delta);
+  bindArcade();
   $('#play').onclick = dailySession;
   $('.install')?.addEventListener('click', installSheet);
   $('.chest')?.addEventListener('click', chest);
@@ -149,10 +155,30 @@ function path() {
 }
 
 /* ---------- Jeux ---------- */
+function towerCard() {
+  const t = towerStats();
+  return `<button class="towercard" id="tower"><span class="mini" aria-hidden="true">${Array.from({ length: 8 }, (_, i) => 7 - i).map(i => `<i class="${S().boss[i] ? 'lit' : i === t.f ? 'here' : ''}"></i>`).join('')}</span>
+    <span><b>${t.top ? 'Tu es au sommet de la tour' : `Étage ${t.f + 1} : ${t.floor.nom}`}</b><small>${t.top ? `Il reste des étoiles à prendre : ${t.stars} sur ${t.max}` : t.left ? `Encore ${t.left} mission${t.left > 1 ? 's' : ''} avant d’affronter ${t.floor.boss}` : `${t.floor.boss} t’attend`}</small><em>Ta carrière, ${t.stars} ★</em></span></button>`;
+}
+function challengeRow() {
+  const c = dailyChallenge();
+  return `<button id="challenge"><span><b>Défi du jour : ${c.nom}</b><small>${c.done ? 'Réussi. Nouveau tirage demain.' : `Niveau ${c.level}, le même tirage toute la journée`}</small></span><em>${c.done ? starsHTML(c.done, 'mini') : '+50 XP'}</em></button>`;
+}
+function bindArcade() {
+  $('#tower')?.addEventListener('click', () => { sound('tick'); tower(() => render()); });
+  $('#challenge')?.addEventListener('click', () => { sound('tick'); playChallenge(() => render()); });
+}
 function games() {
-  view.innerHTML = `<header class="top"><h1>Jeux</h1></header><p class="muted">Chaque partie rapporte de l’XP et compte pour tes objectifs.</p>
-    <div class="games">${GAMES.map(g => `<button class="game-${g.id}" data-g="${g.id}"><span class="art" aria-hidden="true">${ART[g.id]}</span><span><b>${g.nom}</b><small>${g.sub}</small>${S().records[g.id] !== undefined ? `<em>Record : ${g.rec(S().records[g.id])}</em>` : ''}</span></button>`).join('')}</div>`;
-  $$('[data-g]', view).forEach(b => b.onclick = () => { sound('tick'); startGame(b.dataset.g); watchClose(); });
+  const a = S().arcade;
+  view.innerHTML = `<header class="top"><h1>Jeux</h1></header>
+    ${towerCard()}
+    <div class="rows">${challengeRow()}</div>
+    <section><h2>Jeux à niveaux</h2><ul class="levelled">${CAT.map(g => `<li><span class="art" aria-hidden="true">${icon(g.id)}</span><div><b>${g.nom}</b><small>${g.sub}</small>
+      <div class="lvls">${[1, 2, 3].map(lv => `<button data-g="${g.id}" data-lv="${lv}" ${unlocked(a, g.id, lv) ? '' : 'disabled'} aria-label="${g.nom}, niveau ${lv} : ${g.levels[lv - 1]}${unlocked(a, g.id, lv) ? '' : ', verrouillé'}"><span>Niveau ${lv}</span>${starsHTML(a[`${g.id}:${lv}`] || 0, 'mini')}</button>`).join('')}</div></div></li>`).join('')}</ul></section>
+    <section><h2>Parties rapides</h2><div class="games">${GAMES.map(g => `<button class="game-${g.id}" data-q="${g.id}"><span class="art" aria-hidden="true">${ART[g.id]}</span><span><b>${g.nom}</b><small>${g.sub}</small>${S().records[g.id] !== undefined ? `<em>Record : ${g.rec(S().records[g.id])}</em>` : ''}</span></button>`).join('')}</div></section>`;
+  bindArcade();
+  $$('[data-lv]', view).forEach(b => b.onclick = () => { sound('tick'); launch(b.dataset.g, +b.dataset.lv, { onClose: () => render() }); });
+  $$('[data-q]', view).forEach(b => b.onclick = () => { sound('tick'); startGame(b.dataset.q); watchClose(); });
 }
 const watchClose = () => new MutationObserver((_, ob) => { if (!$('.overlay')) { ob.disconnect(); render(); } }).observe(document.body, { childList: true });
 const svg = p => `<svg viewBox="0 0 64 64">${p}</svg>`;
