@@ -80,18 +80,22 @@ export function gain(xp) {
 }
 export function count(key, n = 1) { const t = today(); t.q[key] = key === 'combo' ? Math.max(t.q[key] || 0, n) : (t.q[key] || 0) + n; save(); }
 
-// Elo avec correction du hasard
+// Elo avec correction du hasard. Rejouer (question déjà vue aujourd'hui, ou code déjà réussi)
+// ne touche ni la cote, ni les compteurs : renvoie false pour ne pas donner d'XP non plus.
 export function answer(item, ok) {
-  const dom = item.dom, r = S.rating[dom];
+  const dom = item.dom, r = S.rating[dom], t = today(), gen = item.id === 'gen';
+  const replay = !gen && !!(t.seen?.[item.id] || (item.type === 'code' && S.code[item.id]));
+  if (!gen) (t.seen ||= {})[item.id] = 1;
   const guess = item.type === 'mcq' ? 1 / item.o.length : 0;
   const p = guess + (1 - guess) / (1 + 10 ** (((item.r || 700 + item.d * 150) - r) / 400));
   const K = Math.max(14, 48 - S.n / 6);
-  S.rating[dom] = Math.min(1900, Math.max(700, r + K * ((ok ? 1 : 0) - p)));
-  S.n++;
-  const t = today(); t.n++; if (ok) t.ok++;
-  t.c = composite(); t.h = Math.max(t.h, t.c); t.l = Math.min(t.l, t.c);
-  if (ok) { count('correct'); if (dom === 'py') count('py'); if (dom === 'logic') count('brain'); }
-  if (item.id !== 'gen') {
+  if (!replay) {
+    S.rating[dom] = Math.min(1900, Math.max(700, r + K * ((ok ? 1 : 0) - p)));
+    S.n++; t.n++; if (ok) t.ok++;
+    t.c = composite(); t.h = Math.max(t.h, t.c); t.l = Math.min(t.l, t.c);
+    if (ok) { count('correct'); if (dom === 'py') count('py'); if (dom === 'logic') count('brain'); }
+  }
+  if (!gen) {
     S.seen[item.id] = Date.now();
     const card = S.srs[item.id];
     // Répétition espacée (boîtes de Leitner)
@@ -104,6 +108,7 @@ export function answer(item, ok) {
   }
   if (item.type === 'code' && ok) S.code[item.id] = true;
   save();
+  return !replay;
 }
 export const dueReviews = () => Object.entries(S.srs).filter(([id, c]) => c.due <= dkey() && byId[id]).map(([id]) => byId[id]);
 

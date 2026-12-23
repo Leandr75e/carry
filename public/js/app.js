@@ -79,7 +79,7 @@ function home() {
   $('#play').onclick = dailySession;
   $('.install')?.addEventListener('click', installSheet);
   $('.chest')?.addEventListener('click', chest);
-  $('#brain').onclick = () => runSession([daily], { title: 'Brainteaser du jour', onAnswer: (_, ok) => { if (!s.daily[store.dkey()]) { s.daily[store.dkey()] = ok ? 'ok' : 'ko'; store.save(); if (ok) celebrate(store.gain(40 - (6 + daily.d * 3))); } }, onClose: () => render() });
+  $('#brain').onclick = () => runSession([daily], { title: 'Brainteaser du jour', onAnswer: (_, ok, xp) => { if (!s.daily[store.dkey()]) { s.daily[store.dkey()] = ok ? 'ok' : 'ko'; store.save(); if (ok) celebrate(store.gain(40 - xp)); } }, onClose: () => render() });
   $('#review').onclick = () => runSession(store.shuffle(store.dueReviews()).slice(0, 10), { title: 'Révision', onAnswer: () => store.count('review'), onClose: () => render() });
 }
 const flame = () => '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.5 1.2-4 2.5-5 .2 1.7 1 2.7 2 3C10 8 10.5 5 12 2z"/></svg>';

@@ -34,3 +34,21 @@ test('un put acheté après coup ne ressuscite pas la série', () => {
   store.buyPut();
   assert.equal(store.liveStreak(), 5);
 });
+
+test('rejouer le même jour ne fait bouger ni la cote ni les compteurs', () => {
+  const s = store.state(), q = ITEMS.find(i => i.id === 'brain:0'), code = ITEMS.find(i => i.type === 'code');
+  Object.assign(s, { days: {}, code: {}, srs: {}, n: 0 });
+  assert.equal(store.answer(q, true), true);
+  const apres = s.rating.logic;
+  assert.equal(store.answer(q, true), false);
+  assert.equal(s.rating.logic, apres);
+  assert.equal(s.n, 1);
+  assert.equal(store.today().q.brain, 1);
+  s.code[code.id] = true; // réussi un autre jour
+  const py = s.rating.py;
+  assert.equal(store.answer(code, true), false);
+  assert.equal(s.rating.py, py);
+  const gen = { id: 'gen', dom: 'fin', d: 2, type: 'num' };
+  assert.equal(store.answer(gen, true), true);
+  assert.equal(store.answer(gen, true), true);
+});
