@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, orderOk } from '../public/js/pool.js';
 import * as store from '../public/js/store.js';
+import { prem, pnl, leg, STRATS } from '../public/js/options.js';
 
 const mcq = ITEMS.filter(i => i.type === 'mcq');
 
@@ -73,4 +74,14 @@ test('aucun choix ne se détache par sa longueur', () => {
     return a >= 20 && a >= 1.5 * b;
   });
   assert.deepEqual(isoles.map(i => i.id), []);
+});
+
+test('labo de payoffs : primes sans arbitrage', () => {
+  const Ks = Array.from({ length: 17 }, (_, i) => 60 + 5 * i);
+  for (const t of ['call', 'put']) for (const K of Ks) for (let w = 5; K - w >= 60 && K + w <= 140; w += 5)
+    assert.ok(prem(t, K - w) - 2 * prem(t, K) + prem(t, K + w) > 0, `butterfly ${t} ${K - w}/${K}/${K + w}`);
+  for (const K of Ks) assert.ok(Math.abs(prem('call', K) - prem('put', K) - (100 - K)) < 1e-9, `parité ${K}`);
+  assert.equal(prem('call', 100), 7.97);
+  assert.equal(Object.keys(STRATS).length, 10);
+  assert.ok(Math.abs(pnl([leg('call', 1, 100)])(120) - 12.03) < 1e-9);
 });

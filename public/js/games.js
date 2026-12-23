@@ -1,4 +1,5 @@
 import * as store from './store.js';
+import { STRATS, pnl, leg } from './options.js';
 import { $, $$, esc, sound, confetti, overlay, toast } from './fx.js';
 import { MENTAL } from './content/gen.js';
 import { runSession, celebrate } from './session.js';
@@ -174,14 +175,6 @@ function trading() {
 }
 
 /* 4. Payoff lab */
-const call = K => s => Math.max(s - K, 0), put = K => s => Math.max(K - s, 0);
-const STRATS = {
-  'Achat de call': s => call(100)(s) - 8, 'Vente de call': s => 8 - call(100)(s),
-  'Achat de put': s => put(100)(s) - 8, 'Vente de put': s => 8 - put(100)(s),
-  'Achat de straddle': s => call(100)(s) + put(100)(s) - 16, 'Vente de straddle': s => 16 - call(100)(s) - put(100)(s),
-  'Achat de strangle': s => put(85)(s) + call(115)(s) - 9, 'Bull spread': s => call(90)(s) - call(110)(s) - 10,
-  'Bear spread': s => put(110)(s) - put(90)(s) - 10, 'Butterfly acheté': s => call(80)(s) - 2 * call(100)(s) + call(120)(s) - 6,
-};
 function payoffSVG(fn) {
   const xs = Array.from({ length: 121 }, (_, i) => 40 + i), ys = xs.map(fn);
   const m = Math.max(25, ...ys.map(Math.abs)) * 1.1;
@@ -216,23 +209,22 @@ function payoff() {
     ask();
   }
   function lab() {
-    let legs = [{ t: 'call', q: 1, K: 100, p: 8 }];
-    const fn = s => legs.reduce((a, l) => a + l.q * ((l.t === 'call' ? Math.max(s - l.K, 0) : l.t === 'put' ? Math.max(l.K - s, 0) : s) - l.p), 0);
+    let legs = [leg('call', 1, 100)];
     const draw = () => {
+      const fn = pnl(legs);
       $('main', el).innerHTML = `<div class="pf">${payoffSVG(fn)}<ul class="legs">${legs.map((l, i) => `<li>
         <button data-a="side" data-i="${i}" class="${l.q > 0 ? 'up' : 'down'}">${l.q > 0 ? 'Achat' : 'Vente'}</button><b>${l.t === 'stock' ? 'action' : l.t}</b>
-        ${l.t === 'stock' ? `<span>à ${l.p}</span>` : `<span><button data-a="K-" data-i="${i}" aria-label="Baisser le strike">−</button>K ${l.K}<button data-a="K+" data-i="${i}" aria-label="Monter le strike">+</button></span>`}
+        ${l.t === 'stock' ? `<span>à ${l.p}</span>` : `<span><button data-a="K-" data-i="${i}" aria-label="Baisser le strike">−</button>K ${l.K}<button data-a="K+" data-i="${i}" aria-label="Monter le strike">+</button><small> prime ${l.p.toLocaleString('fr-FR')}</small></span>`}
         <button data-a="del" data-i="${i}" aria-label="Retirer">✕</button></li>`).join('')}</ul>
         <div class="row"><button class="chip" data-add="call">+ Call</button><button class="chip" data-add="put">+ Put</button><button class="chip" data-add="stock">+ Action</button></div>
-        <p class="muted">Primes indicatives, les taux sont ignorés.</p></div>`;
+        <p class="muted">Primes Black-Scholes : taux nul, volatilité 20 %, 1 an.</p></div>`;
       $('footer', el).innerHTML = '';
-      const prem = (t, K) => Math.max(1, Math.round((t === 'call' ? Math.max(100 - K, 0) : Math.max(K - 100, 0)) + 8 * Math.exp(-((K - 100) ** 2) / 800)));
-      $$('[data-add]', el).forEach(b => b.onclick = () => { if (legs.length >= 4) return toast('4 jambes maximum.'); const t = b.dataset.add; legs.push({ t, q: 1, K: 100, p: t === 'stock' ? 100 : prem(t, 100) }); draw(); });
+      $$('[data-add]', el).forEach(b => b.onclick = () => { if (legs.length >= 4) return toast('4 jambes maximum.'); const t = b.dataset.add; legs.push(leg(t, 1, 100)); draw(); });
       $$('[data-a]', el).forEach(b => b.onclick = () => {
         const l = legs[b.dataset.i], a = b.dataset.a;
         if (a === 'del') legs.splice(+b.dataset.i, 1);
         else if (a === 'side') l.q *= -1;
-        else { l.K = Math.min(140, Math.max(60, l.K + (a === 'K+' ? 5 : -5))); l.p = prem(l.t, l.K); }
+        else { l.K = Math.min(140, Math.max(60, l.K + (a === 'K+' ? 5 : -5))); l.p = leg(l.t, l.q, l.K).p; }
         sound('tick'); draw();
       });
     };
