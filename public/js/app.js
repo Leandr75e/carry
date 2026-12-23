@@ -4,6 +4,7 @@ import { TRACKS, COLLECTION } from './content/lessons.js';
 import { generate } from './content/gen.js';
 import { $, $$, md, esc, sound, confetti, countUp, overlay, toast, candles } from './fx.js';
 import { runSession, celebrate } from './session.js';
+import { startExam, EXAM_MINUTES } from './exam.js';
 import { GAMES, startGame } from './games.js';
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 import { runPlacement, label } from './placement.js';
@@ -148,10 +149,17 @@ function path() {
   view.innerHTML = `<header class="top"><h1>Parcours</h1></header>
     <div class="seg" role="tablist">${TRACKS.map(t => `<button role="tab" aria-selected="${t.id === track}" data-tr="${t.id}" class="${t.id === track ? 'on' : ''}">${t.nom}</button>`).join('')}</div>
     <p class="muted">${done} unité${done > 1 ? 's' : ''} validée${done > 1 ? 's' : ''} sur ${sorted.length}. Cote ${Math.round(S().rating[domOf(track)])}, niveau ${label(S().rating[domOf(track)]).toLowerCase()}.</p>
+    ${track === 'deriv' ? examRow() : ''}
     <ol class="path">${sorted.map((u, i) => { const st = S().units[u.id] || 0; return `<li style="--x:${[0, 1, 2, 1][i % 4]}" class="${st ? 'done' : ''} ${u === reco ? 'reco' : ''}">
       <button data-u="${u.id}"><i>${st ? '✓' : i + 1}</i><span><b>${u.nom}</b><small>${u === reco ? 'Conseillé pour toi' : st ? '★'.repeat(st) + '☆'.repeat(3 - st) : u.d < myD - 1 ? 'Sans doute acquis' : `${u.cards.length} carte${u.cards.length > 1 ? 's' : ''} puis quiz`}</small></span></button></li>`; }).join('')}</ol>`;
+  $('#exam')?.addEventListener('click', () => { sound('tick'); startExam(() => render()); });
   $$('[data-tr]', view).forEach(b => b.onclick = () => { track = b.dataset.tr; sound('tick'); path(); });
   $$('[data-u]', view).forEach(b => b.onclick = () => lesson(track, tr.units.find(u => u.id === b.dataset.u)));
+}
+
+function examRow() {
+  const past = S().exams || [], best = past.length ? Math.max(...past.map(e => e.note)) : null;
+  return `<button id="exam" class="examrow"><span><b>Partiel blanc</b><small>${best === null ? '20 questions, 30 minutes, correction à la fin' : `Dernier : ${past.at(-1).note}/${past.at(-1).total}. Record : ${best}/${past.at(-1).total}`}</small></span><em>${EXAM_MINUTES} min</em></button>`;
 }
 
 /* ---------- Jeux ---------- */

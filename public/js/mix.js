@@ -11,3 +11,18 @@ export function mixer(qcm, autres, gen, rnd = Math.random) {
     return it;
   };
 }
+
+// Partiel blanc : 14 calculs de chapitres variés et 6 QCM, dans l'ordre du cours, jamais deux QCM de suite.
+export function buildExam(gens, mcqs, units, rnd = Math.random) {
+  const shuffle = a => a.map(x => [rnd(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  const rank = it => units.indexOf(it.u);
+  // à tour de rôle dans chaque chapitre, pour couvrir le plus large possible
+  const spread = (list, n) => {
+    const byUnit = shuffle(units).map(u => shuffle(list.filter(it => it.u === u))), out = [];
+    while (out.length < n && byUnit.some(l => l.length)) for (const l of byUnit) if (l.length && out.length < n) out.push(l.shift());
+    return out.sort((a, b) => rank(a) - rank(b));
+  };
+  const nums = spread(gens.map(g => g()), 14), qcm = spread(mcqs, 6), out = [];
+  nums.forEach((it, i) => { out.push(it); if (i % 2 === 1 && qcm.length) out.push(qcm.shift()); });
+  return out.concat(qcm);
+}
