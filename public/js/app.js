@@ -58,22 +58,28 @@ function home() {
   const tape = Object.entries(store.DOMS).map(([k, n]) => `<span>${n.toUpperCase()} <b>${Math.round(s.rating[k])}</b> <em class="up">${label(s.rating[k])}</em></span>`).join('') + `<span>SÉRIE <b>${streak} j</b></span><span>XP <b>${fmt(s.xp)}</b></span>`;
   const pct = Math.min(1, t.xp / s.dailyGoal);
   const exam = s.exam ? Math.ceil((new Date(s.exam + 'T08:00') - new Date()) / 864e5) : null;
-  view.innerHTML = `
-    <div class="tape" aria-hidden="true"><div>${tape}${tape}</div></div>
-    <header class="top"><h1>${s.name ? `Salut ${esc(s.name)}` : 'Salut'}</h1>
-      <div class="chips"><span class="chip flame ${store.dayDone() ? 'lit' : ''}" title="Série">${flame()} ${streak}</span><span class="chip gold" title="Points de base">${fmt(s.bps)} bps</span></div></header>
-    ${!notify.isStandalone() && notify.isIOS() ? `<button class="install">Installe Carry sur ton écran d’accueil pour les notifications</button>` : ''}
-    ${store.joursGeles() ? `<p class="gel" role="status"><b>${store.joursGeles() > 1 ? `${store.joursGeles()} jours manqués` : 'Un jour manqué'}.</b> Valide ta journée : ${store.joursGeles() > 1 ? 'tes gels couvriront le trou' : 'un gel couvrira le trou'} et ta série de ${s.streak} est gardée.</p>` : ''}
+  const geles = store.joursGeles();
+  const hero = `
     <section class="hero">
       <div class="quotehead"><div><p>Ta cote</p><b class="big">${fmt(c)}</b></div><em class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}<small>${prevKey ? 'depuis ta dernière séance' : 'aujourd’hui'}</small></em></div>
       ${candles(days)}
       ${days.length < 3 ? '<p class="firstnote">Une bougie par jour joué : reviens demain pour dessiner ta tendance.</p>' : ''}
       <div class="level"><span>${lv.name}</span><span>${lv.next ? `${fmt(lv.left)} XP avant ${lv.next}` : 'Sommet atteint'}</span><i><u style="width:${lv.pct * 100}%"></u></i></div>
     </section>
+`;
+  const play = `
     <button class="btn play" id="play">
       <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" class="v" style="stroke-dasharray:${pct * 113} 113"/></svg>
       <span><b>${store.dayDone() ? 'Encore' : 'Séance de'} ${sessionLength()} min</b><small>${store.dayDone() ? 'Journée validée. Le reste est du bonus.' : `${t.xp} / ${s.dailyGoal} XP pour garder ta série`}</small></span></button>
     <div class="seg lengths" role="group" aria-label="Durée de la séance">${LENGTHS.map(m => `<button data-len="${m}" class="${m === sessionLength() ? 'on' : ''}" aria-pressed="${m === sessionLength()}">${m} min</button>`).join('')}</div>
+`;
+  view.innerHTML = `
+    <div class="tape" aria-hidden="true"><div>${tape}${tape}</div></div>
+    <header class="top"><h1>${s.name ? `Salut ${esc(s.name)}` : 'Salut'}</h1>
+      <div class="chips"><span class="chip flame ${store.dayDone() ? 'lit' : ''}" title="Série">${flame()} ${streak}</span><span class="chip gold" title="Points de base">${fmt(s.bps)} bps</span></div></header>
+    ${!notify.isStandalone() && notify.isIOS() ? `<button class="install">Installe Carry sur ton écran d’accueil pour les notifications</button>` : ''}
+    ${geles ? `<p class="gel" role="status"><b>${geles > 1 ? `${geles} jours manqués` : 'Un jour manqué'}.</b> Valide ta journée pour garder ta série de ${s.streak}.</p>` : ''}
+    ${geles ? play + hero : hero + play}
     ${weekCard()}
     ${towerCard()}
     <section class="rows">${entretienRow()}</section>
