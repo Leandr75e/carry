@@ -246,7 +246,7 @@ function blocsList() {
   const liste = (titre, blocs) => `<section><h2>${titre}</h2><ul class="blocs">${blocs.map(b => {
     const st = store.blocState(b.id), written = !!st.box, due = st.due && st.due <= today;
     const done = written ? 4 : st.step;
-    const info = due ? 'À réécrire aujourd’hui' : written ? (st.due === '9999-12-31' ? 'Acquis' : `Retour le ${st.due.slice(8)}/${st.due.slice(5, 7)}`) : `Palier suivant : ${PALIERS[st.step].toLowerCase()}`;
+    const info = store.verrou(b.id) ? 'Écrire seul : réussis d’abord B1 à B5' : due ? 'À réécrire aujourd’hui' : written ? (st.due === '9999-12-31' ? 'Acquis' : `Retour le ${st.due.slice(8)}/${st.due.slice(5, 7)}`) : `Palier suivant : ${PALIERS[st.step].toLowerCase()}`;
     return `<li><button data-bloc="${b.id}" class="${due ? 'due' : ''}"><span><b>${b.nom}</b><small>${info}</small></span><em aria-label="${done} paliers sur 4">${[0, 1, 2, 3].map(k => `<i class="${k < done ? 'on' : ''}"></i>`).join('')}</em></button></li>`;
   }).join('')}</ul></section>`;
   return liste('Blocs à écrire de mémoire', BLOCS.filter(b => !b.serie)) + liste('Entraîner un modèle', BLOCS.filter(b => b.serie === 'ml'));
@@ -254,7 +254,9 @@ function blocsList() {
 // Un palier réussi enchaîne sur le suivant
 function runBloc(id) {
   const st = store.blocState(id), first = st.step;
-  runSession([blocItem(id, first)], { title: blocById[id].nom, total: 4 - first, next: (it, good) => good && it.step < 3 ? blocItem(id, it.step + 1) : null, onClose: () => render() });
+  if (store.verrou(id)) return toast('Écris d’abord les blocs B1 à B5 de mémoire.');
+  const dernier = store.verrou(id, 3) ? 2 : 3;
+  runSession([blocItem(id, first)], { title: blocById[id].nom, total: dernier + 1 - first, next: (it, good) => good && it.step < dernier ? blocItem(id, it.step + 1) : null, onClose: () => render() });
 }
 function code() {
   const s = S(), list = ITEMS.filter(i => i.type === 'code').sort((a, b) => a.d - b.d);

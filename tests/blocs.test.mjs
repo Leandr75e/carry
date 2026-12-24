@@ -31,3 +31,16 @@ test('séance : le bloc à réécrire passe avant le bloc en cours et le neuf', 
   store.state().blocs.bs = { step: 3, box: 1, due: store.dkey(), seen: store.dkey() };
   assert.deepEqual(store.nextBlocs(2).map(i => i.bloc), ['bs', 'mc']);
 });
+
+test('la chaîne entière : écriture libre ouverte seulement après B1 à B5 réussis', () => {
+  store.reset();
+  for (let k = 0; k < 3; k++) store.answer(blocItem('ml_chaine', k), true);
+  assert.equal(store.verrou('ml_chaine'), true);
+  assert.ok(!store.nextBlocs(99).some(i => i.bloc === 'ml_chaine'));
+  for (const id of BLOCS.find(b => b.id === 'ml_chaine').requis) {
+    for (let k = 0; k < 4; k++) store.answer(blocItem(id, k), true);
+    store.answer(blocItem(id, 3), false); // un raté ensuite ne referme pas la porte
+  }
+  assert.equal(store.verrou('ml_chaine'), false);
+  assert.ok(store.nextBlocs(99).some(i => i.bloc === 'ml_chaine' && i.step === 3));
+});

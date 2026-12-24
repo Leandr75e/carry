@@ -1,5 +1,5 @@
 import { ITEMS, byId } from './pool.js';
-import { BLOCS, RETOURS, blocItem } from './content/blocs.js';
+import { BLOCS, RETOURS, blocItem, blocById } from './content/blocs.js';
 import { COLLECTION } from './content/lessons.js';
 import { lundi, tirerObjectifs, avancement, COFFRES } from './content/semaine.js';
 
@@ -152,6 +152,8 @@ export function answer(item, ok) {
 }
 // Blocs Python : step = palier atteint (0 à 3) ; au palier « écrire », retour à J+1, J+3, J+7, J+16
 export function blocState(id) { return S.blocs?.[id] || { step: 0, box: 0, due: '' }; }
+// certains blocs n'ouvrent l'écriture libre qu'après d'autres, réussis au moins une fois
+export const verrou = (id, step = blocState(id).step) => step === 3 && !!blocById[id].requis?.some(r => !blocState(r).ecrit);
 function blocResult({ bloc, step }, ok) {
   const b = { ...blocState(bloc) };
   if (step < 3) { if (ok && step === b.step) b.step = step + 1; }
@@ -161,6 +163,7 @@ function blocResult({ bloc, step }, ok) {
     b.box = Math.min(RETOURS.length, b.box + 1);
   }
   b.seen = dkey();
+  if (step === 3 && ok) b.ecrit = true;
   (S.blocs ||= {})[bloc] = b;
   if (step === 3 && ok) count('bloc'); // réécrit de mémoire
 }
@@ -170,7 +173,7 @@ export function nextBlocs(n = 1) {
   const due = BLOCS.filter(b => st(b).due && st(b).due <= today);
   const encours = BLOCS.filter(b => st(b).seen && !st(b).due).sort((a, b) => st(b).step - st(a).step);
   const neufs = BLOCS.filter(b => !st(b).seen);
-  return [...due, ...encours, ...neufs].slice(0, n).map(b => blocItem(b.id, st(b).step));
+  return [...due, ...encours, ...neufs].filter(b => !verrou(b.id)).slice(0, n).map(b => blocItem(b.id, st(b).step));
 }
 export const dueReviews = () => Object.entries(S.srs).filter(([id, c]) => c.due <= dkey() && byId[id]).map(([id]) => byId[id]);
 
