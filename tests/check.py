@@ -1,5 +1,5 @@
 """Exécute en vrai Python tout le contenu qui contient du code (numpy, pandas et scipy requis)."""
-import contextlib, io, itertools, json, pathlib, subprocess, sys
+import contextlib, io, itertools, json, pathlib, re, subprocess, sys
 import numpy as np
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -232,6 +232,10 @@ def rempli(code, valeurs):
     return ''.join(m + v for m, v in zip(morceaux, list(valeurs) + ['']))
 for b in json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], cwd=root)):
     who = 'bloc:' + b['id']
+    # aucun réglage ne se choisit sur le test
+    tout = ' '.join([b['read']['code'], b['fill']['code'], *b['order']['lines'], b['write']['sol']])
+    if re.search(r'(argmin|argmax|min|max)\(\s*(test|erreur_test)\b', tout):
+        errors.append((who, 'choix fait sur le test'))
     try:
         read, fill, order, write = b['read'], b['fill'], b['order'], b['write']
         out = run(read['code'] + ('\n' + read['probe'] if read.get('probe') else ''))
@@ -239,10 +243,11 @@ for b in json.loads(subprocess.check_output(['node', '--input-type=module', '-e'
             errors.append((who, 'lire', out, read['o'][0]))
         ns = {}
         bons = [x[0] for x in fill['blanks']]
-        exec(rempli(fill['code'], bons) + '\n' + fill['test'], ns)
+        avant = fill.get('avant', '')  # code fourni, replié à l'écran mais exécuté
+        exec(avant + '\n' + rempli(fill['code'], bons) + '\n' + fill['test'], ns)
         for k, choix in enumerate(fill['blanks']):
             for alt in choix[1:]:
-                exec(rempli(fill['code'], bons[:k] + [alt] + bons[k + 1:]) + '\n' + fill['test'], {})
+                exec(avant + '\n' + rempli(fill['code'], bons[:k] + [alt] + bons[k + 1:]) + '\n' + fill['test'], {})
         manquants = [x for x in bons if x not in fill['tokens']]
         if manquants or not 2 <= len(bons) <= 5:
             errors.append((who, 'compléter : jetons ou nombre de trous', manquants, len(bons)))
@@ -279,7 +284,6 @@ for it in items:
                 errors.append((it['id'], 'bug', 'le corrigé échoue' if doit else 'le bug passe'))
 
 # Économétrie : réponses et sorties de régression recalculées ici (lois de Student, Fisher et khi-deux de SciPy)
-import re
 from scipy import stats
 E = {
  'e_pente': lambda p: p['cov'] / p['vx'],
