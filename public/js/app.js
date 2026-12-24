@@ -241,15 +241,14 @@ const ART = {
 };
 
 /* ---------- Atelier Python ---------- */
-function blocsList() {
+function blocsList(titre, blocs) {
   const today = store.dkey();
-  const liste = (titre, blocs) => `<section><h2>${titre}</h2><ul class="blocs">${blocs.map(b => {
+  return `<section><h2>${titre}</h2><ul class="blocs">${blocs.map(b => {
     const st = store.blocState(b.id), written = !!st.box, due = st.due && st.due <= today;
     const done = written ? 4 : st.step;
     const info = store.verrou(b.id) ? 'Écrire seul : réussis d’abord B1 à B5' : due ? 'À réécrire aujourd’hui' : written ? (st.due === '9999-12-31' ? 'Acquis' : `Retour le ${st.due.slice(8)}/${st.due.slice(5, 7)}`) : `Palier suivant : ${PALIERS[st.step].toLowerCase()}`;
     return `<li><button data-bloc="${b.id}" class="${due ? 'due' : ''}"><span><b>${b.nom}</b><small>${info}</small></span><em aria-label="${done} paliers sur 4">${[0, 1, 2, 3].map(k => `<i class="${k < done ? 'on' : ''}"></i>`).join('')}</em></button></li>`;
   }).join('')}</ul></section>`;
-  return liste('Blocs à écrire de mémoire', BLOCS.filter(b => !b.serie)) + liste('Entraîner un modèle', BLOCS.filter(b => b.serie === 'ml'));
 }
 // Un palier réussi enchaîne sur le suivant
 function runBloc(id) {
@@ -263,10 +262,11 @@ function code() {
   const next = list.find(c => !s.code[c.id] && c.r >= s.rating.py - 250) || list.find(c => !s.code[c.id]);
   const units = TRACKS.find(t => t.id === 'py').units;
   view.innerHTML = `<header class="top"><h1>Atelier Python</h1></header>
-    ${blocsList()}
+    ${blocsList('Blocs à écrire de mémoire', BLOCS.filter(b => !b.serie))}
     <p class="muted">Ton code tourne vraiment, sur ton téléphone. ${Object.keys(s.code).length} exercice${Object.keys(s.code).length > 1 ? 's' : ''} réussi${Object.keys(s.code).length > 1 ? 's' : ''} sur ${list.length}.</p>
     ${next ? `<button class="btn play" id="next"><span><b>Exercice suivant : ${next.t}</b><small>Choisi selon ta cote Python (${Math.round(s.rating.py)})</small></span></button>` : ''}
     <button class="btn ghost" id="sandbox">Ouvrir le bac à sable</button>
+    ${blocsList('Entraîner un modèle', BLOCS.filter(b => b.serie === 'ml'))}
     ${units.map(u => { const ex = list.filter(c => c.u === u.id); return ex.length ? `<section><h2>${u.nom}</h2><div class="rows">${ex.map(c => `<button data-c="${c.id}"><span><b>${c.t}</b><small>Difficulté ${c.d}/6</small></span><em>${s.code[c.id] ? '✓' : ''}</em></button>`).join('')}</div></section>` : ''; }).join('')}`;
   const open = id => runSession([byId[id]], { title: 'Exercice', onClose: () => render() });
   $('#next')?.addEventListener('click', () => open(next.id));
