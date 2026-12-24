@@ -73,7 +73,9 @@ export function runSession(items, opts = {}) {
       // chaque trou est dans un label : toute la zone autour de la case donne le focus
       const trou = () => `<label class="hw"><input class="hole" data-n="${n}" aria-label="Trou ${++n}" size="5" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></label>`;
       const code = codeHTML(item.code, 'fill', line => line.split('___').map(esc).reduce((h, part) => h + trou() + part));
-      body = `<h2>Complète les trous</h2><p class="bloc-nom">${md(item.t)}</p>${code}
+      // code fourni (long) : replié, pour que les trous soient visibles d'emblée
+      const fourni = item.avant ? `<details class="fourni"><summary>${esc(item.fourni)} est fournie : voir son code</summary>${codeHTML(item.avant)}</details>` : '';
+      body = `<h2>Complète les trous</h2><p class="bloc-nom">${md(item.t)}</p>${fourni}${code}
         <div class="tokens" role="group" aria-label="Jetons">${store.shuffle([...item.tokens]).map(t => `<button type="button">${esc(t)}</button>`).join('')}</div><button class="btn check" disabled>Valider</button>`;
     } else if (item.type === 'code') {
       body = `<h2>${md(item.t)}</h2><p>${md(item.p)}</p>${editorHTML(item.s)}

@@ -467,3 +467,4 @@ pre.fill .hole:focus{border-style:solid;outline:none}pre.fill .hole.ok{border-co
 .faible .btn{width:100%}.faible p{margin-bottom:4px}
 /* sortie de régression : des colonnes, donc pas de retour à la ligne */
 pre.code.sortie{font-size:12px;padding:12px 10px}
+details.fourni summary{min-height:44px;display:flex;align-items:center;color:var(--mut);text-decoration:underline;cursor:pointer}
