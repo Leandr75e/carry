@@ -243,12 +243,13 @@ const ART = {
 /* ---------- Atelier Python ---------- */
 function blocsList() {
   const today = store.dkey();
-  return `<section><h2>Blocs à écrire de mémoire</h2><ul class="blocs">${BLOCS.map(b => {
+  const liste = (titre, blocs) => `<section><h2>${titre}</h2><ul class="blocs">${blocs.map(b => {
     const st = store.blocState(b.id), written = !!st.box, due = st.due && st.due <= today;
     const done = written ? 4 : st.step;
     const info = due ? 'À réécrire aujourd’hui' : written ? (st.due === '9999-12-31' ? 'Acquis' : `Retour le ${st.due.slice(8)}/${st.due.slice(5, 7)}`) : `Palier suivant : ${PALIERS[st.step].toLowerCase()}`;
     return `<li><button data-bloc="${b.id}" class="${due ? 'due' : ''}"><span><b>${b.nom}</b><small>${info}</small></span><em aria-label="${done} paliers sur 4">${[0, 1, 2, 3].map(k => `<i class="${k < done ? 'on' : ''}"></i>`).join('')}</em></button></li>`;
   }).join('')}</ul></section>`;
+  return liste('Blocs à écrire de mémoire', BLOCS.filter(b => !b.serie)) + liste('Entraîner un modèle', BLOCS.filter(b => b.serie === 'ml'));
 }
 // Un palier réussi enchaîne sur le suivant
 function runBloc(id) {
