@@ -11,6 +11,7 @@ import { MACRO_MCQ, MACRO_OPEN } from './content/macro.js';
 import { ATELIER_OUT, ATELIER_BUGS } from './content/atelier.js';
 import { PLUS_FIN, PLUS_QUANT } from './content/plus_fin.js';
 import { PLUS_DERIV, PLUS_ECONO, PLUS_MACRO } from './content/plus_deriv.js';
+import { PLUS_OUT, PLUS_BUGS, PLUS_ORDER, PLUS_PYQ, PLUS_CODE } from './content/plus_py.js';
 
 const rate = d => 700 + d * 150;
 export const ITEMS = [];
@@ -35,6 +36,11 @@ const lignes = (bank, dom) => Object.entries(bank).forEach(([u, texte]) => texte
   add({ id: `plus:${u}:${i}`, type: 'mcq', dom, u, d: +d, q, o: reste, e });
 }));
 lignes(PLUS_FIN, 'fin'); lignes(PLUS_DERIV, 'fin'); lignes(PLUS_MACRO, 'fin'); lignes(PLUS_QUANT, 'quant'); lignes(PLUS_ECONO, 'quant');
+PLUS_OUT.forEach(([d, u, code, o, e], i) => add({ id: `pout:${i}`, type: 'mcq', kind: 'out', dom: 'py', u, d, q: "Qu'affiche ce code ?", code, o, e }));
+PLUS_BUGS.forEach((b, i) => add({ id: `pbug:${i}`, type: 'bug', dom: 'py', ...b }));
+PLUS_ORDER.forEach((b, i) => add({ id: `pord:${i}`, type: 'order', dom: 'py', ...b }));
+PLUS_PYQ.forEach(([u, d, q, a, b, c, f, e], i) => add({ id: `pq:${i}`, type: 'mcq', dom: 'py', u, d, q, o: [a, b, c, f], e }));
+PLUS_CODE.forEach(c => add({ ...c, type: 'code', dom: 'py' }));
 
 // got : indices des lignes dans l'ordre proposé par le joueur
 export const orderOk = (item, got) => got.length === item.lines.length && got.every((k, pos) =>

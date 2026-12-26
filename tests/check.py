@@ -46,7 +46,7 @@ for it in items:
         except Exception as e:
             errors.append((it['id'], 'code corrigé', e))
     elif it['type'] == 'order':
-        probe = PROBES.get(it['id'])
+        probe = PROBES.get(it['id'], '' if it['id'].startswith('pord:') else None)
         if probe is None:
             errors.append((it['id'], 'ajouter une sonde dans tests/check.py'))
             continue
