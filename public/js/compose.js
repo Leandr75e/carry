@@ -3,6 +3,9 @@ import * as store from './store.js';
 import { generate } from './content/gen.js';
 import { multiItem } from './content/multi.js';
 import { ECONO_SORTIE } from './content/econo.js';
+import { MACRO_SCEN } from './content/macro.js';
+import { CALCULS } from './content/calcul.js';
+import { PROBAS } from './content/probas.js';
 import { unlocked } from './arcade/catalog.js';
 import { alternate } from './mix.js';
 
@@ -69,4 +72,41 @@ export function composeSession(minutes, goal = '') {
   blocs.forEach((c, i) => rest.splice(Math.ceil(rest.length * (i + 1) / (blocs.length + 1)), 0, c));
   if (plan.game) rest.splice(Math.ceil(rest.length * 2 / 3), 0, gameStep());
   return alternate(rest, () => generate(near));
+}
+
+/* La séance du jour : une par jour, tous les thèmes et tous les formats, à chiffres neufs. */
+export function composeDaily(rnd = Math.random) {
+  const rating = store.state().rating, taken = new Set(), list = [];
+  const near = it => it.d <= Math.round((rating[it.dom] - 700) / 150) + 1;
+  const au = a => a[Math.floor(rnd() * a.length)];
+  const take = (n, filter) => {
+    const got = store.pickItems(i => !taken.has(i.id) && filter(i), n);
+    got.forEach(i => taken.add(i.id)); list.push(...got);
+  };
+  const calc = (bank, label) => { const c = au(bank); list.push({ ...c.gen(rnd), type: 'num', dom: c.dom || 'quant', d: c.d || 2, id: 'gen', label }); };
+  const gen = f => list.push(generate(i => f(i) && near(i)) || generate(f) || generate(() => true));
+  // à revoir d'abord : les erreurs arrivées à échéance
+  for (const it of store.shuffle(store.dueReviews()).slice(0, 2)) { taken.add(it.id); list.push(it); }
+  calc(CALCULS, 'Calcul mental');
+  take(1, i => i.type === 'mcq' && i.dom === 'fin' && !isDeriv(i) && !isMacro(i));
+  take(1, i => i.type === 'mcq' && isDeriv(i));
+  gen(isDeriv);
+  take(2, i => i.dom === 'logic');
+  take(2, i => i.type === 'mcq' && i.dom === 'py');
+  take(1, i => i.type === 'bug' || i.type === 'order');
+  take(1, i => i.type === 'mcq' && i.dom === 'quant' && !isEco(i));
+  calc(PROBAS, 'Probas');
+  list.push(au(Object.values(rnd() < .5 ? ECONO_SORTIE : MACRO_SCEN))());
+  take(1, i => i.type === 'mcq' && isEco(i));
+  take(1, i => i.type === 'mcq' && isMacro(i));
+  list.push(multiItem(() => true));
+  take(1, i => i.type === 'open');
+  const melange = store.shuffle(list);
+  // on commence doucement ; le bloc Python au milieu, le mini-jeu aux deux tiers
+  const first = melange.findIndex(i => i.label === 'Calcul mental');
+  melange.unshift(...melange.splice(first, 1));
+  const bloc = store.nextBlocs(1);
+  melange.splice(Math.ceil(melange.length / 2), 0, ...bloc);
+  melange.splice(Math.ceil(melange.length * 2 / 3), 0, gameStep(rnd));
+  return alternate(melange, () => generate(near));
 }

@@ -17,7 +17,7 @@ const fresh = () => ({
   xp: 0, bps: 50, puts: 1, streak: 0, best: 0, lastValid: '',
   rating: { fin: 1100, py: 1100, quant: 1100, logic: 1100 }, n: 0,
   days: {}, seen: {}, srs: {}, units: {}, code: {}, cards: [], badges: [], chests: {}, daily: {},
-  records: {}, notif: { slot: 18, on: false },
+  records: {}, jour: null, seances: 0, faite: '', notif: { slot: 18, on: false },
   arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {}, itv: [], week: null, cos: { got: [], accent: '', title: '' }, cibles: {},
 });
 let S = fresh();
@@ -79,7 +79,14 @@ export function level() {
 export function gain(xp) {
   const ev = [], before = level().i, t = today();
   S.xp += Math.round(xp); t.xp += Math.round(xp);
-  if (!dayDone() && t.xp >= S.dailyGoal) {
+  if (t.xp >= S.dailyGoal) ev.push(...valider());
+  if (level().i > before) ev.push({ type: 'level', name: level().name });
+  save(); return ev;
+}
+// La journée compte pour la série (objectif d'XP atteint, ou séance du jour terminée)
+function valider() {
+  const ev = [], t = today();
+  if (!dayDone()) {
     const k = dkey(); let used = 0;
     if (!S.lastValid) S.streak = 1;
     else {
@@ -94,8 +101,18 @@ export function gain(xp) {
     // un gel de série tous les 7 jours d'affilée, 2 en réserve au maximum
     if (S.streak % 7 === 0 && S.puts < 2) { S.puts++; ev.push({ type: 'gel', puts: S.puts }); }
   }
-  if (level().i > before) ev.push({ type: 'level', name: level().name });
-  save(); return ev;
+  return ev;
+}
+
+export const seanceFaite = () => S.faite === dkey();
+// La séance du jour, gardée en cours pour pouvoir la reprendre plus tard dans la journée
+export const seanceEnCours = () => S.jour?.k === dkey() && S.jour.reste.length ? S.jour : null;
+export function garderSeance(reste, total) { S.jour = { k: dkey(), reste, total }; save(); }
+export function finirSeance() {
+  S.jour = null;
+  if (seanceFaite()) { save(); return []; }
+  S.faite = dkey(); S.seances++; count('seance');
+  const ev = valider(); save(); return ev;
 }
 export function count(key, n = 1) { const t = today(); t.q[key] = key === 'combo' ? Math.max(t.q[key] || 0, n) : (t.q[key] || 0) + n; save(); }
 

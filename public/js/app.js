@@ -5,7 +5,7 @@ import { generate } from './content/gen.js';
 import { $, $$, md, esc, sound, confetti, countUp, overlay, toast, candles } from './fx.js';
 import { runSession, celebrate } from './session.js';
 import { startExam, EXAM_MINUTES } from './exam.js';
-import { composeSession, LENGTHS } from './compose.js';
+import { composeSession, composeDaily, LENGTHS } from './compose.js';
 import { alternate } from './mix.js';
 import { COFFRES, pointFaible } from './content/semaine.js';
 import { FAMILLES } from './content/bilan.js';
@@ -44,9 +44,18 @@ function render(to = tab) {
 }
 
 /* ---------- Aujourd'hui ---------- */
-const sessionLength = () => LENGTHS.includes(S().len) ? S().len : 15;
+// La séance du jour : reprise là où on l'a laissée ; une fois faite, on peut en relancer une en bonus
 function dailySession() {
-  const len = sessionLength();
+  const cours = store.seanceEnCours(), bonus = store.seanceFaite();
+  const items = cours ? [...cours.reste] : composeDaily(), total = cours ? cours.total : items.length;
+  if (!bonus) store.garderSeance(items, total);
+  runSession(items, {
+    title: bonus ? 'Séance bonus' : 'Séance du jour', onClose: () => render(),
+    onProgress: reste => { if (!store.seanceFaite()) store.garderSeance(reste, total); },
+    onEnd: () => { if (!bonus) celebrate(store.finirSeance()); },
+  });
+}
+function freeSession(len) {
   runSession(composeSession(len, S().goal), { title: `Séance de ${len} min`, onClose: () => render(), onEnd: ({ done }) => done && store.count('seance') });
 }
 function home() {
@@ -58,9 +67,10 @@ function home() {
   const q = store.quests(), due = store.dueReviews().length;
   const daily = store.dailyBrain(), dailyDone = s.daily[store.dkey()];
   const tape = Object.entries(store.DOMS).map(([k, n]) => `<span>${n.toUpperCase()} <b>${Math.round(s.rating[k])}</b> <em class="up">${label(s.rating[k])}</em></span>`).join('') + `<span>SÉRIE <b>${streak} j</b></span><span>XP <b>${fmt(s.xp)}</b></span>`;
-  const pct = Math.min(1, t.xp / s.dailyGoal);
   const exam = s.exam ? Math.ceil((new Date(s.exam + 'T08:00') - new Date()) / 864e5) : null;
   const geles = store.joursGeles();
+  const faite = store.seanceFaite(), cours = store.seanceEnCours();
+  const fait = cours ? cours.total - cours.reste.length : 0, pct = faite ? 1 : cours ? fait / cours.total : 0;
   const hero = `
     <section class="hero">
       <div class="quotehead"><div><p>Ta cote</p><b class="big">${fmt(c)}</b></div><em class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}<small>${prevKey ? 'depuis ta dernière séance' : 'aujourd’hui'}</small></em></div>
@@ -72,8 +82,9 @@ function home() {
   const play = `
     <button class="btn play" id="play">
       <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" class="v" style="stroke-dasharray:${pct * 113} 113"/></svg>
-      <span><b>${store.dayDone() ? 'Encore' : 'Séance de'} ${sessionLength()} min</b><small>${store.dayDone() ? 'Journée validée. Le reste est du bonus.' : `${t.xp} / ${s.dailyGoal} XP pour garder ta série`}</small></span></button>
-    <div class="seg lengths" role="group" aria-label="Durée de la séance">${LENGTHS.map(m => `<button data-len="${m}" class="${m === sessionLength() ? 'on' : ''}" aria-pressed="${m === sessionLength()}">${m} min</button>`).join('')}</div>
+      <span><b>${faite ? 'Séance bonus' : cours && fait ? 'Reprendre ma séance' : 'Séance du jour'}</b><small>${faite ? `Jour ${s.seances} validé. Encore un mix si tu veux.` : cours && fait ? `${fait} exercices faits sur ${cours.total}` : `Jour ${s.seances + 1} · un mix de tous les thèmes, environ 15 min`}</small></span></button>
+    <p class="libre">Entraînement libre</p>
+    <div class="seg lengths" role="group" aria-label="Entraînement libre">${LENGTHS.map(m => `<button data-len="${m}">${m} min</button>`).join('')}</div>
 `;
   view.innerHTML = `
     <div class="tape" aria-hidden="true"><div>${tape}${tape}</div></div>
@@ -100,7 +111,7 @@ function home() {
   bindEntretien();
   $('#play').onclick = dailySession;
   $('.week-chest')?.addEventListener('click', weekChest);
-  $$('[data-len]', view).forEach(b => b.onclick = () => { s.len = +b.dataset.len; store.save(); sound('tick'); home(); });
+  $$('[data-len]', view).forEach(b => b.onclick = () => { sound('tick'); freeSession(+b.dataset.len); });
   $('.install')?.addEventListener('click', installSheet);
   $('.chest')?.addEventListener('click', chest);
   $('#brain').onclick = () => runSession([daily], { title: 'Brainteaser du jour', onAnswer: (_, ok, xp) => { if (!s.daily[store.dkey()]) { s.daily[store.dkey()] = ok ? 'ok' : 'ko'; store.save(); if (ok) celebrate(store.gain(40 - xp)); } }, onClose: () => render() });
