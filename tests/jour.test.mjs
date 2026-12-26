@@ -7,7 +7,7 @@ test('séance du jour : tous les thèmes, tous les formats, jamais trois QCM', (
   for (let k = 0; k < 60; k++) {
     store.reset();
     const l = composeDaily();
-    assert.ok(l.length >= 17 && l.length <= 20, `${l.length} exercices`);
+    assert.ok(l.length >= 18 && l.length <= 21, `${l.length} exercices`);
     for (const d of ['fin', 'py', 'quant', 'logic']) assert.ok(l.some(i => i.dom === d), d);
     for (const p of ['d_', 'e_', 'm_']) assert.ok(l.some(i => i.u?.startsWith(p)) || l.some(i => i.type === 'mcq' && i.sortie), p);
     for (const t of ['mcq', 'num', 'multi', 'open', 'game']) assert.ok(l.some(i => i.type === t), t);

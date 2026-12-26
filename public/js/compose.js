@@ -92,6 +92,7 @@ export function composeDaily(rnd = Math.random) {
   take(1, i => i.type === 'mcq' && isDeriv(i));
   gen(isDeriv);
   take(2, i => i.dom === 'logic');
+  gen(i => i.dom === 'logic');
   take(2, i => i.type === 'mcq' && i.dom === 'py');
   take(1, i => i.type === 'bug' || i.type === 'order');
   take(1, i => i.type === 'mcq' && i.dom === 'quant' && !isEco(i));

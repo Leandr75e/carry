@@ -2,6 +2,7 @@
 import { DERIV_GEN } from './deriv.js';
 import { ECONO_GEN } from './econo.js';
 import { MACRO_GEN } from './macro.js';
+import { PLUS_GEN } from './plus_gen.js';
 const ri = (a, b, step = 1) => a + step * Math.floor(Math.random() * (Math.floor((b - a) / step) + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const f = (x, n = 2) => Number(x.toFixed(n)).toLocaleString('fr-FR', { maximumFractionDigits: n });
@@ -11,6 +12,7 @@ export const GENERATORS = [
   ...DERIV_GEN,
   ...ECONO_GEN,
   ...MACRO_GEN,
+  ...PLUS_GEN,
   () => { const c = ri(100, 5000, 100), r = ri(2, 10), n = ri(2, 5), a = c * (1 + r / 100) ** n;
     return num('fin', 'taux', 2, `Tu places **${f(c)} €** à **${r} %** pendant **${n} ans** (intérêts composés). Valeur finale ?`, a, a * 0.005, '€', `${f(c)} × ${f(1 + r / 100)}^${n} = ${f(a)} €`); },
   () => { const F = ri(500, 5000, 100), r = ri(2, 10), n = ri(2, 6), a = F / (1 + r / 100) ** n;
