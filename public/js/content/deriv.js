@@ -188,7 +188,7 @@ function carry() {
 }
 export const DERIV_GEN = [
   // Forwards et futures
-  () => { const s = side(), K = ri(80, 120, 5), S = K + ri(-25, 25, 5) || K + 5, n = ri(100, 1000, 100), a = s * (S - K) * n;
+  () => { const s = side(), K = ri(80, 120, 5), S = K + (ri(-25, 25, 5) || 5), n = ri(100, 1000, 100), a = s * (S - K) * n;
     return num('d_forward', 2, 'fwd_payoff', { s, K, S, n }, `Tu es **${word(s)}** d'un forward sur **${n}** titres au prix **${K} €**. À l'échéance le cours vaut **${S} €**. Gain ou perte, en € (avec le signe) ?`, a, '€', `${s > 0 ? '' : '−'}(${S} − ${K}) × ${n} = ${f(a)} €`, .5); },
   () => { const S = ri(80, 130, 5), K = ri(80, 130, 5), r = ri(2, 6), T = pick([.25, .5, .75, 1]), a = S - K * ex(-r / 100 * T);
     return num('d_forward', 4, 'fwd_value', { S, K, r, T }, `Long forward signé à **${K} €**, sans dividende. Le spot vaut **${S} €**, il reste **${f(T)} an**, r = **${r} %** (continu). Valeur du contrat, en € ?`, a, '€', `S − K·e^(−rT) = ${S} − ${K}·e^(−${f(r / 100 * T, 4)}) = ${f(a)} €`, .05); },
