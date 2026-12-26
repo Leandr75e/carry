@@ -9,6 +9,8 @@ import { OPEN } from './content/open.js';
 import { ECONO_MCQ, ECONO_OPEN } from './content/econo.js';
 import { MACRO_MCQ, MACRO_OPEN } from './content/macro.js';
 import { ATELIER_OUT, ATELIER_BUGS } from './content/atelier.js';
+import { PLUS_FIN, PLUS_QUANT } from './content/plus_fin.js';
+import { PLUS_DERIV, PLUS_ECONO, PLUS_MACRO } from './content/plus_deriv.js';
 
 const rate = d => 700 + d * 150;
 export const ITEMS = [];
@@ -26,6 +28,13 @@ ECONO_OPEN.forEach(([dom, u, d, q, model, points], i) => add({ id: `eopen:${i}`,
 MACRO_OPEN.forEach(([dom, u, d, q, model, points], i) => add({ id: `mopen:${i}`, type: 'open', dom, u, d, q, model, points }));
 ATELIER_OUT.forEach(([d, u, code, o, e], i) => add({ id: `aout:${i}`, type: 'mcq', kind: 'out', dom: 'py', u, d, q: "Qu'affiche ce code ?", code, o, e }));
 ATELIER_BUGS.forEach((b, i) => add({ id: `abug:${i}`, type: 'bug', dom: 'py', ...b }));
+
+// banque étendue : une question par ligne, la bonne réponse en premier
+const lignes = (bank, dom) => Object.entries(bank).forEach(([u, texte]) => texte.trim().split('\n').forEach((l, i) => {
+  const [d, q, ...reste] = l.split('§'), e = reste.pop();
+  add({ id: `plus:${u}:${i}`, type: 'mcq', dom, u, d: +d, q, o: reste, e });
+}));
+lignes(PLUS_FIN, 'fin'); lignes(PLUS_DERIV, 'fin'); lignes(PLUS_MACRO, 'fin'); lignes(PLUS_QUANT, 'quant'); lignes(PLUS_ECONO, 'quant');
 
 // got : indices des lignes dans l'ordre proposé par le joueur
 export const orderOk = (item, got) => got.length === item.lines.length && got.every((k, pos) =>
