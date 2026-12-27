@@ -30,3 +30,15 @@ test('finir la séance du jour valide la journée une seule fois', () => {
   assert.equal(store.state().seances, 1);
   assert.equal(store.liveStreak(), 1);
 });
+
+test('une séance interrompue garde ses compteurs, et une séance annulée ne valide rien', () => {
+  store.reset();
+  const acquis = { xp: 30, ok: 2, done: 3, tentes: 3, r0: {}, c0: 1000 };
+  const avant = store.state().seances;
+  store.garderSeance([{ id: 'a' }], 4, acquis);
+  assert.deepEqual(store.seanceEnCours().acquis, acquis);
+  store.annulerSeance();
+  assert.equal(store.seanceEnCours(), null);
+  assert.equal(store.seanceFaite(), false);
+  assert.equal(store.state().seances, avant);
+});

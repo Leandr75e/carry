@@ -71,7 +71,7 @@ u{text-decoration:none;display:block;height:100%;border-radius:9px;background:va
 .ring{width:44px;height:44px;flex:none;transform:rotate(-90deg);fill:none;stroke-width:6;stroke:rgba(0,0,0,.22)}
 .ring .v{stroke:var(--deep);stroke-linecap:round;transition:stroke-dasharray .8s}
 .install{display:block;width:100%;margin:12px 0;padding:12px;border:1.5px dashed var(--gold);border-radius:14px;color:var(--gold);font-weight:600}
-.exam{margin-top:16px;color:var(--mut)}.exam b{font:800 1.3rem var(--disp);color:var(--down);margin-right:6px}
+p.exam{margin-top:16px;color:var(--mut)}p.exam b{font:800 1.3rem var(--disp);color:var(--down);margin-right:6px}
 
 ul,ol{list-style:none}
 .quests li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -470,3 +470,28 @@ pre.code.sortie{font-size:12px;padding:12px 10px}
 details.fourni summary{min-height:44px;display:flex;align-items:center;color:var(--mut);text-decoration:underline;cursor:pointer}
 .libre{margin:18px 0 8px;font:600 .78rem var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 .libre+.lengths{margin-top:0}
+
+/* certification AMF */
+.certif-titre{flex:1;font:750 1.15rem var(--disp)}
+.certif .btn.big{margin:14px 0 6px}
+.certif-estim{padding:16px 18px;border-radius:20px;background:var(--deep);border:1.5px solid var(--gold-d)}
+.certif h3{font:750 1.05rem var(--disp)}.certif-h{margin:24px 0 6px;font:750 1.05rem var(--disp)}
+.jauge{margin-top:12px}.jauge p{display:flex;justify-content:space-between;gap:10px;font-size:.92rem}.jauge span{color:var(--mut)}
+.jauge>div{position:relative;height:10px;margin:6px 0 4px;border-radius:9px;background:var(--card2)}
+.jauge i{display:block;height:100%;border-radius:9px;background:var(--down)}.jauge.ok i{background:var(--up)}
+.jauge u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.cat{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;font:700 .72rem var(--mono);font-style:normal;border:1px solid var(--line);color:var(--mut)}
+.cat.a{border-color:var(--down);color:var(--down)}
+.certif .rows button:disabled{opacity:.45}
+.mini-bar{display:block;height:4px;margin-top:6px;border-radius:4px;background:var(--card2)}.mini-bar i{display:block;height:100%;border-radius:4px;background:var(--gold)}
+.amf-fiche{margin-top:14px;padding:14px 16px;border-radius:18px;background:var(--card)}
+.amf-fiche summary,.fb summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--gold);font-weight:700}
+.amf-fiche details p,.fb details p{margin-bottom:8px;line-height:1.55}.amf-fiche .btn{margin:6px 0 0}
+.fb details div{max-height:32vh;overflow:auto}
+.certif-hist li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.certif-hist b{flex:none}.certif-source{margin:22px 0 10px;font-size:.8rem}
+.verdict{display:flex;justify-content:space-between;padding:12px 14px;margin-top:8px;border-radius:14px;background:var(--card);border-left:4px solid currentColor}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin-top:12px}
+.qgrid button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:600 .85rem var(--mono)}
+.qgrid button.fait{background:rgba(233,196,106,.2);border-color:var(--gold-d)}.qgrid button.marque{border:2px solid var(--down)}
+.exam .grille{flex:none;min-height:44px}.exam .marque{min-height:44px}

@@ -5,6 +5,8 @@ import { generate } from './content/gen.js';
 import { $, $$, md, esc, sound, confetti, countUp, overlay, toast, candles } from './fx.js';
 import { runSession, celebrate } from './session.js';
 import { startExam, EXAM_MINUTES } from './exam.js';
+import { ouvrirCertif } from './certif-ui.js';
+import { estimation, EXAMENS, seuil } from './certif.js';
 import { composeSession, composeDaily, LENGTHS } from './compose.js';
 import { alternate } from './mix.js';
 import { COFFRES, pointFaible } from './content/semaine.js';
@@ -48,11 +50,18 @@ function render(to = tab) {
 function dailySession() {
   const cours = store.seanceEnCours(), bonus = store.seanceFaite();
   const items = cours ? [...cours.reste] : composeDaily(), total = cours ? cours.total : items.length;
-  if (!bonus) store.garderSeance(items, total);
+  if (!bonus) store.garderSeance(items, total, cours?.acquis);
   runSession(items, {
-    title: bonus ? 'Séance bonus' : 'Séance du jour', onClose: () => render(),
-    onProgress: reste => { if (!store.seanceFaite()) store.garderSeance(reste, total); },
-    onEnd: () => { if (!bonus) celebrate(store.finirSeance()); },
+    title: bonus ? 'Séance bonus' : 'Séance du jour', onClose: () => render(), total, acquis: cours?.acquis,
+    onProgress: (reste, acquis) => { if (!store.seanceFaite()) store.garderSeance(reste, total, acquis); },
+    onEnd: ({ tentes }) => {
+      if (bonus) return;
+      // passer les exercices ne valide pas la séance : il en faut au moins la moitié de tentés
+      const mini = Math.ceil(total / 2);
+      if (tentes >= mini) return void celebrate(store.finirSeance());
+      store.annulerSeance();
+      return `Séance non validée : ${tentes} exercice${tentes > 1 ? 's' : ''} tenté${tentes > 1 ? 's' : ''} sur ${total}, il en faut ${mini}. Tu peux en relancer une.`;
+    },
   });
 }
 function freeSession(len) {
@@ -95,7 +104,7 @@ function home() {
     ${geles ? play + hero : hero + play}
     ${weekCard()}
     ${towerCard()}
-    <section class="rows">${entretienRow()}</section>
+    <section class="rows">${certifRow()}${entretienRow()}</section>
     ${exam !== null && exam >= 0 ? `<p class="exam"><b>J−${exam}</b> avant tes examens</p>` : ''}
     <section><h2>Objectifs du jour</h2>
       <ul class="quests">${q.map(x => `<li class="${x.done ? 'done' : ''}"><span>${x.label}</span><em>${x.v}/${x.n}</em><i><u style="width:${x.v / x.n * 100}%"></u></i></li>`).join('')}</ul>
@@ -109,6 +118,7 @@ function home() {
   countUp($('.big', view), c, c - delta);
   bindArcade();
   bindEntretien();
+  bindCertif();
   $('#play').onclick = dailySession;
   $('.week-chest')?.addEventListener('click', weekChest);
   $$('[data-len]', view).forEach(b => b.onclick = () => { sound('tick'); freeSession(+b.dataset.len); });
@@ -197,11 +207,13 @@ function path() {
   const reco = sorted.find(u => !S().units[u.id] && u.d >= myD - 1) || sorted.find(u => !S().units[u.id]);
   const done = sorted.filter(u => S().units[u.id]).length;
   view.innerHTML = `<header class="top"><h1>Parcours</h1></header>
+    <div class="rows">${certifRow()}</div>
     <div class="seg wrap" role="tablist">${TRACKS.map(t => `<button role="tab" aria-selected="${t.id === track}" data-tr="${t.id}" class="${t.id === track ? 'on' : ''}">${t.nom}</button>`).join('')}</div>
     <p class="muted">${done} unité${done > 1 ? 's' : ''} validée${done > 1 ? 's' : ''} sur ${sorted.length}. Cote ${Math.round(S().rating[domOf(track)])}, niveau ${label(S().rating[domOf(track)]).toLowerCase()}.</p>
     ${track === 'deriv' ? examRow() : ''}
     <ol class="path">${sorted.map((u, i) => { const st = S().units[u.id] || 0; return `<li style="--x:${[0, 1, 2, 1][i % 4]}" class="${st ? 'done' : ''} ${u === reco ? 'reco' : ''}">
       <button data-u="${u.id}"><i>${st ? '✓' : i + 1}</i><span><b>${u.nom}</b><small>${u === reco ? 'Conseillé pour toi' : st ? '★'.repeat(st) + '☆'.repeat(3 - st) : u.d < myD - 1 ? 'Sans doute acquis' : `${u.cards.length} carte${u.cards.length > 1 ? 's' : ''} puis quiz`}</small></span></button></li>`; }).join('')}</ol>`;
+  bindCertif();
   $('#exam')?.addEventListener('click', () => { sound('tick'); startExam(() => render()); });
   $$('[data-tr]', view).forEach(b => b.onclick = () => { track = b.dataset.tr; sound('tick'); path(); });
   $$('[data-u]', view).forEach(b => b.onclick = () => lesson(track, tr.units.find(u => u.id === b.dataset.u)));
@@ -211,6 +223,12 @@ function examRow() {
   const past = S().exams || [], best = past.length ? Math.max(...past.map(e => e.note)) : null;
   return `<button id="exam" class="examrow"><span><b>Partiel blanc</b><small>${best === null ? '20 questions, 30 minutes, correction à la fin' : `Dernier : ${past.at(-1).note}/${past.at(-1).total}. Record : ${best}/${past.at(-1).total}`}</small></span><em>${EXAM_MINUTES} min</em></button>`;
 }
+
+function certifRow() {
+  const a = S().amf || {}, e = estimation(a.vu), n = Object.keys(a.vu || {}).length;
+  return `<button data-certif><span><b>Certification AMF</b><small>${a.run ? 'Un examen est en cours' : n ? `Estimation : A ${e.A}/${EXAMENS.complet.A} (seuil ${seuil(EXAMENS.complet.A)}), C ${e.C}/${EXAMENS.complet.C} (seuil ${seuil(EXAMENS.complet.C)})` : 'Fiches, entraînement et examens blancs de 120 questions'}</small></span><em>›</em></button>`;
+}
+const bindCertif = () => $$('[data-certif]', view).forEach(b => b.onclick = () => { sound('tick'); ouvrirCertif(() => render()); });
 
 /* ---------- Jeux ---------- */
 const entretienRow = () => `<button data-entretien><span><b>Entretien</b><small>Calcul mental, probas, market making, pitch</small></span><em>${DUREE} min</em></button>`;

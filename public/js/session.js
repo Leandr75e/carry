@@ -27,8 +27,11 @@ export function celebrate(events) {
 export function runSession(items, opts = {}) {
   const el = overlay('', 'session');
   const total = opts.total || items.length;
-  let i = 0, combo = 0, xp = 0, ok = 0, done = 0, timeLeft = opts.timer || 0, clock;
-  const r0 = { ...store.state().rating }, c0 = store.composite();
+  // une séance reprise repart avec ses compteurs, pour que le bilan la couvre en entier
+  const acquis = opts.acquis || {};
+  let i = 0, combo = 0, xp = acquis.xp || 0, ok = acquis.ok || 0, done = acquis.done || 0, tentes = acquis.tentes || 0, timeLeft = opts.timer || 0, clock;
+  const r0 = acquis.r0 || { ...store.state().rating }, c0 = acquis.c0 ?? store.composite();
+  const avancer = reste => opts.onProgress?.(reste, { xp, ok, done, tentes, r0, c0 });
   const quit = () => { clearInterval(clock); el.close(); celebrate([]); opts.onClose?.(); };
 
   el.innerHTML = `<header class="bar"><button class="x" aria-label="Quitter">✕</button>
@@ -160,7 +163,7 @@ export function runSession(items, opts = {}) {
       let stars = null;
       launch(item.game, item.level, { onStars: n => stars = Math.max(stars ?? 0, n), onClose: () => {
         if (stars === null) return; // quitté avant la fin : on peut relancer ou passer
-        done++; if (stars) ok++;
+        done++; tentes++; if (stars) ok++;
         next();
       } });
     };
@@ -198,7 +201,7 @@ export function runSession(items, opts = {}) {
 
   function next(item, good) {
     i++;
-    opts.onProgress?.(items.slice(i));
+    avancer(items.slice(i));
     if (opts.next && done < total) items.push(opts.next(item, good));
     show();
   }
@@ -207,12 +210,13 @@ export function runSession(items, opts = {}) {
   function resolve(good, skipped = false, factor = 1, note = '') {
     const item = items[i];
     const fresh = store.answer(item, good); done++;
-    opts.onProgress?.(items.slice(i + 1));
+    if (!skipped) tentes++;
     if (fresh) combo = good ? combo + 1 : 0; // une question déjà jouée ne touche pas à l'élan
     if (good) { ok++; if (fresh) store.count('combo', combo); }
     const mult = combo >= 5 ? 2 : combo >= 3 ? 1.5 : 1;
     const gained = !fresh || opts.noXp ? 0 : good ? Math.round((6 + item.d * 3) * mult * factor * (item.type === 'code' || item.type === 'multi' ? 2 : 1)) : (skipped ? 0 : 2);
     xp += gained;
+    avancer(items.slice(i + 1));
     sound(good ? 'ok' : 'bad', combo);
     if (!timeLeft) $('.combo', el).textContent = combo >= 3 ? `×${mult} élan` : '';
     $$('.opt, .buglines button, .bank button, .built button, .numform input, .numform button', main).forEach(b => b.disabled = true);
@@ -242,7 +246,7 @@ export function runSession(items, opts = {}) {
     clearInterval(clock);
     if (!el.isConnected) return;
     if (opts.kind === 'lesson' && done && ok / done >= .6) store.count('lesson');
-    opts.onEnd?.({ ok, done, xp });
+    const mention = opts.onEnd?.({ ok, done, xp, tentes });
     if (opts.silent) { el.close(); celebrate([]); return; }
     el.classList.add('done');
     celebrate([]);
@@ -257,6 +261,7 @@ export function runSession(items, opts = {}) {
       <ul class="moves">${moves}</ul>
       <p class="cote">Ta cote : <b>${c1}</b> <em class="${c1 >= c0 ? 'up' : 'down'}">${c1 >= c0 ? '+' : ''}${c1 - c0}</em></p>
       <div class="goalbar"><i style="width:${Math.min(100, t.xp / s.dailyGoal * 100)}%"></i></div>
+      ${typeof mention === 'string' ? `<p class="gel">${mention}</p>` : ''}
       <p class="muted">${store.dayDone() ? 'Objectif du jour atteint. Reviens demain pour garder ta série.' : `Encore ${s.dailyGoal - t.xp} XP pour valider ta journée.`}</p></main>
       <footer><button class="btn big">Terminer</button></footer>`;
     countUp($('.bigxp b', el), xp);

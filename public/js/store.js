@@ -18,7 +18,7 @@ const fresh = () => ({
   rating: { fin: 1100, py: 1100, quant: 1100, logic: 1100 }, n: 0,
   days: {}, seen: {}, srs: {}, units: {}, code: {}, cards: [], badges: [], chests: {}, daily: {},
   records: {}, jour: null, seances: 0, faite: '', notif: { slot: 18, on: false },
-  arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {}, itv: [], week: null, cos: { got: [], accent: '', title: '' }, cibles: {},
+  amf: null, arcade: {}, boss: {}, challenge: {}, algo: {}, exams: [], len: 15, blocs: {}, itv: [], week: null, cos: { got: [], accent: '', title: '' }, cibles: {},
 });
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = { ...S, ...JSON.parse(raw) }; } catch {}
@@ -107,7 +107,8 @@ function valider() {
 export const seanceFaite = () => S.faite === dkey();
 // La séance du jour, gardée en cours pour pouvoir la reprendre plus tard dans la journée
 export const seanceEnCours = () => S.jour?.k === dkey() && S.jour.reste.length ? S.jour : null;
-export function garderSeance(reste, total) { S.jour = { k: dkey(), reste, total }; save(); }
+export function garderSeance(reste, total, acquis) { S.jour = { k: dkey(), reste, total, acquis }; save(); }
+export function annulerSeance() { S.jour = null; save(); }
 export function finirSeance() {
   S.jour = null;
   if (seanceFaite()) { save(); return []; }
