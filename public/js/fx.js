@@ -15,27 +15,69 @@ export function md(s) {
 }
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let ac;
-function tone(freq, t, dur, type = 'sine', vol = .09) {
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, ac.currentTime + t);
-  g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + dur);
-  o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + dur);
+// Tous les sons sont synthétisés : rien à télécharger, ils marchent hors ligne.
+let ac, dernier = 0;
+const FORT = 1.7; // volume général
+function audio() {
+  ac ||= new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state !== 'running') ac.resume()?.catch?.(() => {});
 }
+function tone(freq, t, dur, type = 'sine', vol = .09, to = 0) {
+  const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + t;
+  o.type = type; o.frequency.setValueAtTime(freq, at);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, at + dur);
+  g.gain.setValueAtTime(.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol * FORT, at + .006);
+  g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+  o.connect(g).connect(ac.destination); o.start(at); o.stop(at + dur + .02);
+}
+// souffle filtré qui glisse : les balayages et les chocs
+function noise(t, dur, vol, from, to) {
+  const at = ac.currentTime + t, n = Math.ceil(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = buf; f.type = 'bandpass'; f.Q.value = 1.1;
+  f.frequency.setValueAtTime(from, at); f.frequency.exponentialRampToValueAtTime(to, at + dur);
+  g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol * FORT, at + dur * .4); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+  s.connect(f).connect(g).connect(ac.destination); s.start(at);
+}
+const notes = (liste, pas, dur, type, vol, t0 = 0) => liste.forEach((f, i) => tone(f, t0 + i * pas, dur, type, vol));
+const demiTons = n => 2 ** (n / 12);
+export const SONS = {
+  tap: () => tone(1000, 0, .045, 'sine', .08, 640),
+  tick: () => tone(640, 0, .07, 'sine', .12, 990),
+  next: () => noise(0, .17, .14, 500, 2800),
+  // la note monte avec l'élan
+  ok: n => { const up = demiTons(Math.min(n, 8)); tone(660 * up, 0, .12, 'triangle', .12); tone(990 * up, .07, .24, 'triangle', .12); tone(1980 * up, .13, .28, 'sine', .03); },
+  bad: () => { tone(230, 0, .16, 'sine', .15, 170); tone(165, .1, .26, 'triangle', .1, 110); },
+  combo: n => { const up = demiTons(n >= 5 ? 4 : 0); noise(0, .3, .07, 900, 6500); notes([784, 988, 1175, 1568].map(f => f * up), .055, .2, 'triangle', .08, .08); },
+  start: () => { noise(0, .34, .14, 200, 3200); notes([392, 587, 784], .08, .22, 'triangle', .09, .08); },
+  coins: () => { for (let i = 0; i < 12; i++) tone(i % 2 ? 1568 : 1319, i * .065, .07, 'square', .04); },
+  win: () => { notes([523, 659, 784, 1047], .09, .3, 'triangle', .11); notes([523, 659, 784], 0, .6, 'sine', .05, .36); notes([2093, 2637, 3136], .07, .3, 'sine', .022, .42); },
+  level: () => { notes([392, 523, 659, 784, 1047, 1319], .085, .35, 'triangle', .1); notes([523, 784, 1047], 0, .9, 'sine', .06, .52); noise(.45, .7, .06, 2000, 8000); },
+  streak: () => { noise(0, .45, .16, 300, 1900); notes([880, 1109, 1319], .13, .55, 'sine', .11, .25); },
+  chest: () => { noise(0, .5, .2, 90, 440); notes([523, 698, 880, 1175, 1397], .07, .3, 'triangle', .09, .45); },
+  badge: () => { tone(1319, 0, .18, 'sine', .1); tone(1760, .11, .42, 'sine', .1); },
+  stars: n => { for (let i = 0; i < n; i++) { tone(1047 * demiTons(i * 4), i * .2, .32, 'triangle', .11); tone(2093 * demiTons(i * 4), i * .2 + .03, .24, 'sine', .03); } },
+  flip: () => noise(0, .13, .15, 2000, 500),
+  alert: () => tone(880, 0, .11, 'square', .06),
+};
+const VIBRE = { ok: 14, bad: [30, 40, 30], win: [20, 40, 20, 40, 60], level: [20, 40, 20, 40, 60], stars: [20, 180, 20, 180, 30], chest: [60, 300, 30], tick: 8, alert: 20 };
 export function sound(kind, combo = 0) {
-  navigator.vibrate?.(kind === 'bad' ? [30, 40, 30] : 12);
+  dernier = performance.now();
+  if (VIBRE[kind]) navigator.vibrate?.(VIBRE[kind]);
   if (!state().sound) return;
-  try {
-    ac ||= new (window.AudioContext || window.webkitAudioContext)();
-    ac.resume();
-    const up = 2 ** (Math.min(combo, 8) / 12);
-    if (kind === 'ok') { tone(660 * up, 0, .12, 'triangle'); tone(990 * up, .08, .2, 'triangle'); }
-    if (kind === 'bad') { tone(196, 0, .18, 'sawtooth', .05); tone(147, .1, .25, 'sawtooth', .05); }
-    if (kind === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .3, 'triangle'));
-    if (kind === 'tick') tone(1200, 0, .04, 'square', .03);
-  } catch {}
+  try { audio(); SONS[kind]?.(combo); } catch {}
 }
+// Tout bouton qui n'a pas déjà son propre son fait un petit « tap »
+if (typeof document !== 'undefined') document.addEventListener('click', e => {
+  const b = e.target.closest?.('button, summary, input[type=checkbox]');
+  if (!b || b.disabled) return;
+  // iOS n'ouvre le son que pendant un geste
+  if (state().sound) try { audio(); } catch {}
+  const t0 = performance.now();
+  setTimeout(() => { if (dernier < t0) sound('tap'); }, 0);
+}, true);
 
 export function confetti(n = 130) {
   if (calm()) return;

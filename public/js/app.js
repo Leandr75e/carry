@@ -49,13 +49,13 @@ function render(to = tab) {
 // La séance du jour : reprise là où on l'a laissée ; une fois faite, on peut en relancer une en bonus
 function dailySession() {
   const cours = store.seanceEnCours(), bonus = store.seanceFaite();
-  const items = cours ? [...cours.reste] : composeDaily(), total = cours ? cours.total : items.length;
+  const items = cours ? [...cours.reste] : composeDaily(Math.random, store.prochainTour()), total = cours ? cours.total : items.length;
   if (!bonus) store.garderSeance(items, total, cours?.acquis);
   runSession(items, {
-    title: bonus ? 'Séance bonus' : 'Séance du jour', onClose: () => render(), total, acquis: cours?.acquis,
+    title: bonus ? 'Séance bonus' : 'Séance du jour', onClose: () => render(), total, acquis: cours?.acquis, encore: dailySession,
     onProgress: (reste, acquis) => { if (!store.seanceFaite()) store.garderSeance(reste, total, acquis); },
     onEnd: ({ tentes }) => {
-      if (bonus) return;
+      if (bonus) return void (tentes >= Math.ceil(total / 2) && store.count('seance'));
       // passer les exercices ne valide pas la séance : il en faut au moins la moitié de tentés
       const mini = Math.ceil(total / 2);
       if (tentes >= mini) return void celebrate(store.finirSeance());
@@ -91,9 +91,9 @@ function home() {
   const play = `
     <button class="btn play" id="play">
       <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" class="v" style="stroke-dasharray:${pct * 113} 113"/></svg>
-      <span><b>${faite ? 'Séance bonus' : cours && fait ? 'Reprendre ma séance' : 'Séance du jour'}</b><small>${faite ? `Jour ${s.seances} validé. Encore un mix si tu veux.` : cours && fait ? `${fait} exercices faits sur ${cours.total}` : `Jour ${s.seances + 1} · un mix de tous les thèmes, environ 15 min`}</small></span></button>
-    <p class="libre">Entraînement libre</p>
-    <div class="seg lengths" role="group" aria-label="Entraînement libre">${LENGTHS.map(m => `<button data-len="${m}">${m} min</button>`).join('')}</div>
+      <span><b>${cours && fait ? 'Reprendre ma séance' : faite ? 'Encore une séance' : 'Séance du jour'}</b><small>${cours && fait ? `${fait} exercices faits sur ${cours.total}` : faite ? `Jour ${s.seances} validé. Relance autant que tu veux, 5 min à chaque fois.` : `Jour ${s.seances + 1} · 6 exercices, 4 à 5 min`}</small></span></button>
+    <p class="libre">Plus longtemps</p>
+    <div class="seg lengths" role="group" aria-label="Séances plus longues">${LENGTHS.filter(m => m > 5).map(m => `<button data-len="${m}">${m} min</button>`).join('')}</div>
 `;
   view.innerHTML = `
     <div class="tape" aria-hidden="true"><div>${tape}${tape}</div></div>
@@ -139,7 +139,7 @@ function weekChest() {
   const r = store.openWeekChest(); if (!r) return;
   apparence();
   const o = overlay(`<div class="reveal"><div class="box"></div><div class="prize"><p>${r.c ? r.c.nom : '+100 bps'}</p><p class="muted">${r.c ? 'En place dès maintenant. Tu peux changer dans Moi.' : 'Tu as déjà toutes les récompenses.'}</p><button class="btn big">Encaisser</button></div></div>`, 'dim');
-  sound('tick'); setTimeout(() => { if (o.isConnected) { o.classList.add('open'); confetti(); sound('win'); } }, 900);
+  sound('tick'); setTimeout(() => { if (o.isConnected) { o.classList.add('open'); confetti(); sound('chest'); } }, 900);
   $('button', o).onclick = () => { o.close(); render(); };
 }
 const apparence = () => { document.documentElement.dataset.accent = S().cos.accent; };
@@ -154,7 +154,7 @@ function chest() {
   const card = r.card !== null ? COLLECTION[r.card] : null;
   const o = overlay(`<div class="reveal"><div class="box"></div>
     <div class="prize"><p>+${r.bps} bps</p>${card ? `<article class="fiche"><h3>${card[0]}</h3><code>${esc(card[1])}</code><p>${card[2]}</p></article><p class="muted">Nouvelle fiche dans ta collection</p>` : '<p class="muted">Collection complète, chapeau.</p>'}<button class="btn big">Encaisser</button></div></div>`, 'dim');
-  sound('tick'); setTimeout(() => { if (o.isConnected) { o.classList.add('open'); confetti(); sound('win'); } }, 900);
+  sound('tick'); setTimeout(() => { if (o.isConnected) { o.classList.add('open'); confetti(); sound('chest'); } }, 900);
   $('button', o).onclick = () => { o.close(); store.checkBadges().forEach(b => toast(`<strong>Badge :</strong> ${b[1]}`)); render(); };
 }
 
@@ -186,7 +186,7 @@ function lesson(tr, unit) {
     $('.x', o).onclick = () => o.close();
     $('.back', o)?.addEventListener('click', () => { i--; show(); });
     $('.skip', o)?.addEventListener('click', quiz);
-    $('.next', o).onclick = () => { sound('tick'); if (i < unit.cards.length - 1) { i++; show(); } else quiz(); };
+    $('.next', o).onclick = () => { sound('next'); if (i < unit.cards.length - 1) { i++; show(); } else quiz(); };
   };
   const quiz = () => {
     o.close();
@@ -376,15 +376,15 @@ function me() {
       <label>Objectif <select id="goal">${Object.entries(store.GOALS).map(([k, v]) => `<option value="${k}" ${k === s.goal ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
       <label>XP par jour <select id="dg">${[30, 60, 120].map(v => `<option ${v === s.dailyGoal ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>Date des examens <input type="date" id="exam" value="${s.exam}"></label>
-      <label class="check">Sons <input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}></label>
+      <label class="check">Sons (coupés en mode silencieux) <input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}></label>
       <button class="btn ghost" id="redo">Refaire le test de niveau</button>
       <button class="btn ghost" id="exp">Exporter ma progression</button>
       <button class="btn ghost" id="imp">Importer une progression</button>
       <button class="link danger" id="rst">Tout effacer</button></section>`;
   $('#travailler').onclick = e => { sound('tick'); travailler(e.currentTarget.dataset.type, e.currentTarget.dataset.id); };
   $$('[data-cos]', view).forEach(b => b.onclick = () => { s.cos[b.dataset.cos] = b.dataset.v; store.save(); apparence(); sound('tick'); me(); });
-  $('#put').onclick = () => { if (store.buyPut()) { sound('ok'); me(); } };
-  $$('.fiche:not(.locked)', view).forEach(b => b.onclick = () => { b.classList.toggle('flip'); sound('tick'); });
+  $('#put').onclick = () => { if (store.buyPut()) { sound('coins'); me(); } };
+  $$('.fiche:not(.locked)', view).forEach(b => b.onclick = () => { b.classList.toggle('flip'); sound('flip'); });
   $$('[data-h]', view).forEach(b => b.onclick = () => { s.notif.slot = +b.dataset.h; store.save(); notify.sync(); me(); });
   $('#notif').onclick = async e => {
     e.target.disabled = true;
@@ -397,7 +397,7 @@ function me() {
   $('#goal').onchange = e => { s.goal = e.target.value; store.save(); };
   $('#dg').onchange = e => { s.dailyGoal = +e.target.value; const t = store.today(); delete t.quests; store.save(); celebrate(store.gain(0)); me(); };
   $('#exam').onchange = e => { s.exam = e.target.value; store.save(); };
-  $('#snd').onchange = e => { s.sound = e.target.checked; store.save(); };
+  $('#snd').onchange = e => { s.sound = e.target.checked; store.save(); if (s.sound) sound('win'); };
   $('#redo').onclick = () => runPlacement(results, () => render());
   $('#exp').onclick = () => {
     const data = store.exportData();

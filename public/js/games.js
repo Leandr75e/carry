@@ -35,6 +35,7 @@ function endScreen(el, { key, value, label, lines, xp, again, played = true }) {
   const why = !played ? 'Aucune action : cette partie ne rapporte pas d’XP.'
     : got < xp ? `Ce jeu t’a déjà donné de l’XP ${store.GAME_CAP} fois aujourd’hui : reviens demain.` : '';
   if (best && value > 0) { confetti(); sound('win'); }
+  else if (got > 0) sound('coins');
   $('main', el).innerHTML = `<div class="summary"><p class="muted">${label}</p><div class="bigxp"><b>${esc(String(rec(value)))}</b><span>${best ? 'Nouveau record' : prev === undefined ? '' : `Record : ${rec(prev)}`}</span></div>${lines}<p class="xpline">+${got} XP</p>${why ? `<p class="muted">${why}</p>` : ''}</div>`;
   $('footer', el).innerHTML = `<button class="btn big again">Rejouer</button><button class="link done">Terminer</button>`;
   $('.again', el).onclick = () => { el.close(); again(); };
@@ -67,7 +68,7 @@ function sprint() {
     }));
     next();
     every(el, 1000, () => {
-      t--; $('.combo', el).textContent = t + ' s'; $('.timebar i', el).style.width = (t / 60 * 100) + '%';
+      t--; $('.combo', el).textContent = t + ' s'; $('.timebar i', el).style.width = (t / 60 * 100) + '%'; if (t > 0 && t <= 5) sound('alert');
       if (t <= 0) endScreen(el, { key: 'sprint', value: score, label: 'Calculs réussis en 60 secondes', lines: '', xp: score * 3, again: sprint });
     });
   });

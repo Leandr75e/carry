@@ -31,7 +31,7 @@ export function shell(game, level, ctx) {
     ctx.onStars?.(stars);
     const r = store.arcadeResult(`${game}:${level}`, stars, ctx.daily);
     celebrate(store.gain(r.xp));
-    if (stars === 3) confetti(); sound(stars ? 'win' : 'bad');
+    if (stars === 3) confetti(); sound(stars ? 'stars' : 'bad', stars);
     el.main.innerHTML = `<div class="q summary">${starsHTML(stars, 'pop')}
       <h1>${title || ['Pas encore', 'C’est un début', 'Belle exécution', 'Sans faute'][stars]}</h1>
       ${lines.map(l => `<p>${md(l)}</p>`).join('')}

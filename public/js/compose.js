@@ -74,40 +74,51 @@ export function composeSession(minutes, goal = '') {
   return alternate(rest, () => generate(near));
 }
 
-/* La séance du jour : une par jour, tous les thèmes et tous les formats, à chiffres neufs. */
-export function composeDaily(rnd = Math.random) {
-  const rating = store.state().rating, taken = new Set(), list = [];
+/* La séance du jour : 6 exercices, 4 à 5 minutes, relançable. Un seul exercice long,
+   qui change à chaque séance, comme la place finance / éco / probas. */
+export const TAILLE = 6;
+const GROS = ['game', 'bloc', 'multi', 'open'];
+const RAPIDE = ['mcq', 'num', 'bug', 'order'];
+export function composeDaily(rnd = Math.random, tour = 0) {
+  const rating = store.state().rating, taken = new Set();
   const near = it => it.d <= Math.round((rating[it.dom] - 700) / 150) + 1;
   const au = a => a[Math.floor(rnd() * a.length)];
-  const take = (n, filter) => {
-    const got = store.pickItems(i => !taken.has(i.id) && filter(i), n);
-    got.forEach(i => taken.add(i.id)); list.push(...got);
+  const prendre = filter => {
+    const [it] = store.pickItems(i => !taken.has(i.id) && RAPIDE.includes(i.type) && filter(i), 1);
+    if (it) taken.add(it.id);
+    return it || generate(near);
   };
-  const calc = (bank, label) => { const c = au(bank); list.push({ ...c.gen(rnd), type: 'num', dom: c.dom || 'quant', d: c.d || 2, id: 'gen', label }); };
-  const gen = f => list.push(generate(i => f(i) && near(i)) || generate(f) || generate(() => true));
-  // à revoir d'abord : les erreurs arrivées à échéance
-  for (const it of store.shuffle(store.dueReviews()).slice(0, 2)) { taken.add(it.id); list.push(it); }
-  calc(CALCULS, 'Calcul mental');
-  take(1, i => i.type === 'mcq' && i.dom === 'fin' && !isDeriv(i) && !isMacro(i));
-  take(1, i => i.type === 'mcq' && isDeriv(i));
-  gen(isDeriv);
-  take(2, i => i.dom === 'logic');
-  gen(i => i.dom === 'logic');
-  take(2, i => i.type === 'mcq' && i.dom === 'py');
-  take(1, i => i.type === 'bug' || i.type === 'order');
-  take(1, i => i.type === 'mcq' && i.dom === 'quant' && !isEco(i));
-  calc(PROBAS, 'Probas');
-  list.push(au(Object.values(rnd() < .5 ? ECONO_SORTIE : MACRO_SCEN))());
-  take(1, i => i.type === 'mcq' && isEco(i));
-  take(1, i => i.type === 'mcq' && isMacro(i));
-  list.push(multiItem(() => true));
-  take(1, i => i.type === 'open');
-  const melange = store.shuffle(list);
-  // on commence doucement ; le bloc Python au milieu, le mini-jeu aux deux tiers
-  const first = melange.findIndex(i => i.label === 'Calcul mental');
-  melange.unshift(...melange.splice(first, 1));
-  const bloc = store.nextBlocs(1);
-  melange.splice(Math.ceil(melange.length / 2), 0, ...bloc);
-  melange.splice(Math.ceil(melange.length * 2 / 3), 0, gameStep(rnd));
-  return alternate(melange, () => generate(near));
+  const calc = (bank, label) => { const c = au(bank); return { ...c.gen(rnd), type: 'num', dom: c.dom || 'quant', d: c.d || 2, id: 'gen', label }; };
+  const gen = f => generate(i => f(i) && near(i)) || generate(f) || generate(() => true);
+
+  // les dérivés à chaque séance : en question une fois sur deux, en calcul l'autre
+  const deriv = tour % 2 ? gen(isDeriv) : prendre(i => i.type === 'mcq' && isDeriv(i));
+  const logique = prendre(i => i.dom === 'logic');
+  const python = tour % 2 ? prendre(i => i.type === 'mcq' && i.dom === 'py') : prendre(i => i.type === 'bug' || i.type === 'order');
+  const tournant = [
+    () => calc(PROBAS, 'Probas'),
+    () => au(Object.values(ECONO_SORTIE))(),
+    () => prendre(i => i.type === 'mcq' && isMacro(i)),
+    () => prendre(i => i.type === 'mcq' && i.dom === 'fin' && !isDeriv(i) && !isMacro(i) && !isEco(i)),
+    () => prendre(i => i.type === 'mcq' && i.dom === 'quant' && !isEco(i)),
+    () => au(Object.values(MACRO_SCEN))(),
+    () => prendre(i => i.type === 'mcq' && isEco(i)),
+  ][tour % 7]();
+  const legers = [deriv, logique, python, tournant];
+  // une erreur arrivée à échéance prend la place d'un exercice du même domaine
+  const du = store.shuffle(store.dueReviews().filter(i => RAPIDE.includes(i.type) && !taken.has(i.id)))[0];
+  // sans jamais sortir les dérivés pour une erreur d'un autre sujet : à défaut, elle prend la place tournante
+  if (du) legers[[3, 2, 1].find(i => legers[i].dom === du.dom) ?? (isDeriv(du) ? 0 : 3)] = du;
+
+  let gros = null;
+  const type = GROS[tour % GROS.length];
+  // écrire un bloc entier au téléphone prend trop de temps pour cette séance : il reste dans l'onglet Python
+  if (type === 'bloc') gros = store.nextBlocs(8).find(b => b.step < 3);
+  if (type === 'multi') gros = multiItem(() => true);
+  if (type === 'open') gros = store.pickItems(i => i.type === 'open', 1)[0];
+  gros ||= gameStep(rnd);
+  // on commence par le calcul mental, le gros exercice arrive au milieu
+  const melange = store.shuffle(legers);
+  melange.splice(2, 0, gros);
+  return alternate([calc(CALCULS, 'Calcul mental'), ...melange]);
 }

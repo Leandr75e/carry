@@ -125,7 +125,7 @@ function quiz(questions, nom, onClose) {
     foot.innerHTML = `<div class="fb"><h3>${bon ? 'Juste.' : k === null ? 'La voici.' : 'Pas tout à fait.'}<span>${gagne ? `+${gagne} XP` : ''}</span></h3><p>${md(q.e)}</p>
       ${bon ? '' : `<details><summary>Relire la fiche ${q.para}</summary><div>${C.paraById[q.para].fiche.split('\n').map(l => `<p>${md(l)}</p>`).join('')}</div></details>`}</div>
       <button class="btn big next">Continuer</button>`;
-    $('.next', foot).onclick = () => { i++; i < questions.length ? show() : fin(); };
+    $('.next', foot).onclick = () => { sound('next'); i++; i < questions.length ? show() : fin(); };
   }
   function fin() {
     el.classList.add('done');
@@ -136,6 +136,7 @@ function quiz(questions, nom, onClose) {
     $('footer button', el).onclick = quit;
     celebrate([]);
   }
+  sound('start');
   show();
 }
 
@@ -201,7 +202,7 @@ function examen(onClose) {
     delete a.run; store.save();
     el.classList.add('done');
     if (repondues) celebrate(store.gain(juste * 2));
-    if (r.recu) { confetti(); sound('win'); }
+    if (r.recu) { confetti(); sound('level'); } else sound('bad');
     $('.grille', el).remove(); clock.textContent = ''; $('.progress i', el).style.width = '100%';
     main.scrollTop = 0;
     const ligne = (c, x) => `<p class="verdict ${x.ok >= x.seuil ? 'up' : 'down'}"><b>Catégorie ${c}</b><span>${x.ok} / ${x.total}, seuil ${x.seuil}</span></p>`;

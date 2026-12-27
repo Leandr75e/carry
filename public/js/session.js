@@ -15,12 +15,12 @@ const answerFr = it => `${Number(it.a).toLocaleString('fr-FR', { maximumFraction
 const pending = [];
 export function celebrate(events) {
   for (const e of events) {
-    if (e.type === 'day') { confetti(); sound('win'); pending.push(`<strong>Journée validée.</strong> Série : ${e.streak} jour${e.streak > 1 ? 's' : ''}${e.used ? `. ${e.used > 1 ? `${e.used} gels utilisés pour les jours manqués` : '1 gel utilisé pour le jour manqué'} : ta série est gardée` : ''}.`); store.hooks.day?.(); }
+    if (e.type === 'day') { confetti(); setTimeout(() => sound('streak'), 850); pending.push(`<strong>Journée validée.</strong> Série : ${e.streak} jour${e.streak > 1 ? 's' : ''}${e.used ? `. ${e.used > 1 ? `${e.used} gels utilisés pour les jours manqués` : '1 gel utilisé pour le jour manqué'} : ta série est gardée` : ''}.`); store.hooks.day?.(); }
     if (e.type === 'gel') pending.push(`<strong>Gel de série gagné</strong> pour 7 jours d'affilée. En réserve : ${e.puts}/2.`);
-    if (e.type === 'level') { confetti(); pending.push(`<strong>Promotion :</strong> tu passes ${e.name}.`); }
+    if (e.type === 'level') { confetti(); sound('level'); pending.push(`<strong>Promotion :</strong> tu passes ${e.name}.`); }
   }
   store.checkBadges().forEach(b => pending.push(`<strong>Badge débloqué :</strong> ${b[1]}`));
-  if (!document.querySelector('.overlay.session:not(.done)')) pending.splice(0).forEach((m, i) => setTimeout(() => toast(m), i * 900));
+  if (!document.querySelector('.overlay.session:not(.done)')) pending.splice(0).forEach((m, i) => setTimeout(() => { toast(m); if (m.includes('Badge') || m.includes('Gel de série gagné')) sound('badge'); }, i * 900));
 }
 
 /* items : liste ; opts : {title, kind, onEnd, timer, next(results) pour le mode adaptatif, total} */
@@ -39,7 +39,7 @@ export function runSession(items, opts = {}) {
   $('.x', el).onclick = quit;
   const main = $('main', el), foot = $('footer', el);
   if (timeLeft) {
-    clock = setInterval(() => { timeLeft--; $('.combo', el).textContent = timeLeft + ' s'; if (timeLeft <= 0) finish(); }, 1000);
+    clock = setInterval(() => { timeLeft--; $('.combo', el).textContent = timeLeft + ' s'; if (timeLeft > 0 && timeLeft <= 5) sound('alert'); if (timeLeft <= 0) finish(); }, 1000);
   }
 
   function show() {
@@ -218,6 +218,8 @@ export function runSession(items, opts = {}) {
     xp += gained;
     avancer(items.slice(i + 1));
     sound(good ? 'ok' : 'bad', combo);
+    // un palier d'élan vient d'être franchi
+    if (fresh && good && (combo === 3 || combo === 5)) setTimeout(() => sound('combo', combo), 260);
     if (!timeLeft) $('.combo', el).textContent = combo >= 3 ? `×${mult} élan` : '';
     $$('.opt, .buglines button, .bank button, .built button, .numform input, .numform button', main).forEach(b => b.disabled = true);
     celebrate(store.gain(gained));
@@ -239,7 +241,7 @@ export function runSession(items, opts = {}) {
     foot.innerHTML = `<div class="fb"><h3>${good ? ['Exécuté.', 'Dans le mille.', 'Bien joué.', 'Propre.'][done % 4] : skipped ? 'La voici.' : 'Pas tout à fait.'}<span>${gained ? `+${gained} XP` : !fresh ? 'Déjà joué' : opts.noXp ? 'Plafond du jour' : ''}</span></h3>
       ${note}${answerTxt}${item.fix && item.type === 'bug' ? `<p>Correction : <code>${esc(item.fix.trim())}</code></p>` : ''}${item.e ? `<p>${md(item.e)}</p>` : ''}</div>
       <button class="btn big next">Continuer</button>`;
-    $('.next', foot).onclick = () => next(item, good);
+    $('.next', foot).onclick = () => { sound('next'); next(item, good); };
   }
 
   function finish() {
@@ -251,7 +253,8 @@ export function runSession(items, opts = {}) {
     el.classList.add('done');
     celebrate([]);
     const s = store.state(), c1 = store.composite(), pct = done ? Math.round(ok / done * 100) : 0;
-    if (pct >= 80 && done >= 4) { confetti(); sound('win'); }
+    if (pct >= 80 && done >= 4) { confetti(); sound(pct === 100 ? 'level' : 'win'); }
+    else if (xp) sound('coins');
     const moves = Object.entries(store.DOMS).filter(([k]) => Math.round(s.rating[k]) !== Math.round(r0[k]))
       .map(([k, n]) => { const d = Math.round(s.rating[k] - r0[k]); return `<li><span>${n}</span><b>${Math.round(s.rating[k])}</b><em class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}</em></li>`; }).join('');
     const t = store.today();
@@ -263,10 +266,12 @@ export function runSession(items, opts = {}) {
       <div class="goalbar"><i style="width:${Math.min(100, t.xp / s.dailyGoal * 100)}%"></i></div>
       ${typeof mention === 'string' ? `<p class="gel">${mention}</p>` : ''}
       <p class="muted">${store.dayDone() ? 'Objectif du jour atteint. Reviens demain pour garder ta série.' : `Encore ${s.dailyGoal - t.xp} XP pour valider ta journée.`}</p></main>
-      <footer><button class="btn big">Terminer</button></footer>`;
+      <footer><button class="btn big fin">Terminer</button>${opts.encore ? '<button class="btn ghost encore">Encore une séance · 5 min</button>' : ''}</footer>`;
     countUp($('.bigxp b', el), xp);
-    $('footer button', el).onclick = quit;
+    $('.fin', el).onclick = quit;
+    if (opts.encore) $('.encore', el).onclick = () => { quit(); opts.encore(); };
   }
+  sound('start');
   show();
   return el;
 }

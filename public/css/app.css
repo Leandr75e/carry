@@ -495,3 +495,8 @@ details.fourni summary{min-height:44px;display:flex;align-items:center;color:var
 .qgrid button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:600 .85rem var(--mono)}
 .qgrid button.fait{background:rgba(233,196,106,.2);border-color:var(--gold-d)}.qgrid button.marque{border:2px solid var(--down)}
 .exam .grille{flex:none;min-height:44px}.exam .marque{min-height:44px}
+
+/* fin de séance : terminer ou relancer */
+.session.done>footer:not(.feedback){flex-direction:column;gap:12px}
+body:has(.overlay.done .encore) .toast{bottom:calc(var(--sab) + 164px)}
+.session.done>footer .encore{min-height:0;padding-block:11px}
