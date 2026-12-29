@@ -297,7 +297,7 @@ export const DERIV_GEN = [
     a = call ? S * n1 - K * ex(-r / 100 * T) * n2 : K * ex(-r / 100 * T) * (1 - n2) - S * (1 - n1);
     return num('d_bs', 5, 'bs_price', { S, K, r, s, T, call: +call }, `S = **${S}**, K = **${K}**, r = **${r} %**, T = **${f(T)} an**. On donne N(d1) = **${f(n1, 4)}** et N(d2) = **${f(n2, 4)}**. Prix du **${call ? 'call' : 'put'}** ?`, a, '€', call ? `S·N(d1) − K·e^(−rT)·N(d2) = ${f(a, 3)}` : `K·e^(−rT)·(1−N(d2)) − S·(1−N(d1)) = ${f(a, 3)}`, .05); },
   () => { const s = pick([.8, 1, 1.2, 1.5, 2, 2.5]), a = s * Math.sqrt(252);
-    return num('d_bs', 3, 'vol_ann', { s }, `Écart-type des rendements quotidiens : **${f(s)} %**. Volatilité annuelle pour Black-Scholes (252 jours), en % ?`, a, '%', `${f(s)} × √252 = ${f(a)} %`, .1); },
+    return num('d_bs', 3, 'vol_ann', { s }, `Écart-type des rendements quotidiens : **${f(s)} %**. Volatilité annuelle pour Black-Scholes (252 jours), en % ?`, a, '%', `${f(s)} × √252 = ${f(a)} %`, a * .012); },
   // Grecques
   () => { const D = ri(30, 70, 5) / 100, G = ri(2, 6) / 100, dS = pick([-3, -2, 2, 3]), a = D * dS + .5 * G * dS * dS;
     return num('d_greeks', 4, 'delta_gamma', { D, G, dS }, `Option : delta **${f(D)}**, gamma **${f(G)}**. Le sous-jacent bouge de **${dS > 0 ? '+' : ''}${dS} €**. Variation approchée du prix de l'option (avec le signe) ?`, a, '€', `Δ·dS + ½·Γ·dS² = ${f(a, 3)}`, .006); },

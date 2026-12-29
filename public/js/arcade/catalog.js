@@ -2,7 +2,7 @@
 export const CAT = [
   { id: 'paires', nom: 'Paires', sub: 'Retrouve chaque formule et son nom', levels: ['6 paires', '8 paires', '10 paires'] },
   { id: 'arret', nom: 'Stop ou encore', sub: 'Garder le dé ou relancer ? L’arrêt optimal', levels: ['Deux lancers', 'Trois lancers', 'Dé à 20 faces'] },
-  { id: 'arbitrage', nom: 'Chasse à l’arbitrage', sub: 'Monte le trade qui rapporte sans risque', levels: ['Triangle de devises', 'Parité call-put', 'Avec fourchettes'] },
+  { id: 'arbitrage', nom: 'Chasse à l’arbitrage', sub: 'Monte le trade sans risque, calculatrice conseillée', levels: ['Triangle de devises', 'Parité call-put', 'Avec fourchettes'] },
   { id: 'structure', nom: 'Structureur', sub: 'Assemble les options que le client demande', levels: ['Premiers clients', 'Spreads et collars', 'Montages à plusieurs jambes'] },
   { id: 'hedge', nom: 'Couverture en delta', sub: 'Tu as vendu 1 000 calls : protège-toi semaine après semaine', levels: ['Delta affiché', 'Delta à estimer', 'Marché nerveux et frais'] },
   { id: 'kelly', nom: 'Mise de Kelly', sub: 'Combien miser quand les cotes sont en ta faveur ?', levels: ['Pièces truquées', 'Cotes variées', 'Pièges et longs paris'] },

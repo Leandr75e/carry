@@ -4,7 +4,7 @@ import { ITEMS } from './pool.js';
 import { DERIV_GEN, DERIV_UNITS } from './content/deriv.js';
 import { buildExam } from './mix.js';
 import { $, $$, md, esc, sound, confetti, overlay, toast } from './fx.js';
-import { celebrate } from './session.js';
+import { celebrate, badge } from './session.js';
 
 export const EXAM_MINUTES = 30;
 const parseNum = s => Number(String(s).replace(/\s/g, '').replace(',', '.').replace('−', '-'));
@@ -39,7 +39,7 @@ export function startExam(onClose) {
       ? `<div class="opts">${orders[i].map(k => `<button class="opt ${answers[i] === k ? 'sel' : ''}" data-k="${k}" aria-pressed="${answers[i] === k}">${md(it.o[k])}</button>`).join('')}</div>`
       : `<form class="numform"><button type="button" class="pm" aria-label="Changer le signe">±</button>
           <input inputmode="decimal" autocomplete="off" placeholder="Ta réponse" aria-label="Ta réponse" value="${esc(String(answers[i]))}"><span>${it.unit || ''}</span></form>`;
-    main.innerHTML = `<div class="q"><div class="meta"><span class="tag fin">${unitName(it.u)}</span><span class="muted">${i + 1} / ${items.length}</span></div><h2>${md(it.q)}</h2>${body}</div>`;
+    main.innerHTML = `<div class="q"><div class="meta"><span class="tag fin">${unitName(it.u)}</span>${badge(it)}<span class="muted">${i + 1} / ${items.length}</span></div><h2>${md(it.q)}</h2>${body}</div>`;
     foot.innerHTML = `<div class="examnav"><button class="btn ghost prev" ${i ? '' : 'disabled'}>Précédent</button><button class="btn next">${i < items.length - 1 ? 'Suivant' : 'Rendre la copie'}</button></div>`;
     if (it.type === 'mcq') $$('.opt', main).forEach(b => b.onclick = () => {
       answers[i] = +b.dataset.k; sound('tick');

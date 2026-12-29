@@ -1,7 +1,7 @@
 // Salle d'entretien : calcul mental chronométré, probabilités, market making, pitch écrit, puis bilan.
 import * as store from './store.js';
 import { $, $$, md, esc, sound, confetti, overlay, reward } from './fx.js';
-import { celebrate } from './session.js';
+import { celebrate, badge } from './session.js';
 import { tirerCalculs, fr } from './content/calcul.js';
 import { tirerProbas } from './content/probas.js';
 import { TOURS, tirerMarche, nouvelleCotation, cotationValide, coter, pnl, noteMarche } from './content/marche.js';
@@ -40,7 +40,7 @@ export function lancerEntretien(onClose, famille) {
 
   // question à réponse numérique (calcul mental et probabilités)
   function question(famille, c) {
-    main.innerHTML = `<div class="q"><div class="meta"><span class="tag quant">${FAMILLES[famille]}</span></div>
+    main.innerHTML = `<div class="q"><div class="meta"><span class="tag quant">${FAMILLES[famille]}</span>${badge({ ...c, type: 'num' })}</div>
       <h2>${md(c.q)}</h2><p class="muted">Tolérance : ${c.marge || (c.tol ? `à ${fr(c.tol)} près` : 'réponse exacte')}${c.unit ? `, en ${c.unit}` : ''}.</p>
       <form class="numform"><button type="button" class="pm" aria-label="Changer le signe">±</button>${champ('Ta réponse')}<span>${c.unit || ''}</span><button class="btn">Valider</button></form></div>`;
     const inp = $('input', main);

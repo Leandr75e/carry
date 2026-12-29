@@ -2,8 +2,8 @@
 export const fr = (x, d = 2) => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: d });
 export const tirer = (rng, a, b, pas = 1) => Math.round((a + Math.floor(rng() * (Math.floor((b - a) / pas + 1e-9) + 1)) * pas) * 1e6) / 1e6;
 export const parmi = (rng, l) => l[Math.floor(rng() * l.length)];
-const rel = (a, r) => ({ a, tol: Math.abs(a) * r, marge: `à ${fr(r * 100, 1)} % près` });
-const abs = (a, tol) => ({ a, tol, marge: tol ? `à ${fr(tol)} près` : 'réponse exacte' });
+const rel = (a, r) => ({ tete: true, a, tol: Math.abs(a) * r, marge: `à ${fr(r * 100, 1)} % près` });
+const abs = (a, tol) => ({ tete: true, a, tol, marge: tol ? `à ${fr(tol)} près` : 'réponse exacte' });
 
 export const CALCULS = [
   { id: 'pct', nom: 'Pourcentages', sec: 20, gen(rng) {

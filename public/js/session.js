@@ -4,7 +4,11 @@ import { $, $$, md, esc, codeHTML, sound, confetti, countUp, overlay, toast, rew
 import { editorHTML, bindEditor, runPython, resultHTML } from './editor.js';
 import { byGame } from './arcade/catalog.js';
 import { PALIERS } from './content/blocs.js';
+import { aCalculer, deTete } from './effort.js';
 
+// prévient avant de commencer : de tête, ou avec de quoi calculer
+export const badge = it => aCalculer(it) ? `<span class="effort ${deTete(it) ? 'tete' : 'papier'}">${deTete(it) ? 'De tête' : 'Calculatrice ou papier'}</span>` : '';
+const marge = it => it.marge && it.tol || it.tol >= .05 && ![.5, .51].includes(it.tol) ? `<p class="muted marge">Réponse acceptée ${it.marge || `à ${it.tol.toLocaleString('fr-FR', { maximumSignificantDigits: 2 })} près`}.</p>` : '';
 const parseNum = s => Number(String(s).replace(/\s/g, '').replace(',', '.').replace('−', '-'));
 const fr = x => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: 3 });
 // une sortie de régression garde ses espaces : ce sont ses colonnes
@@ -49,14 +53,14 @@ export function runSession(items, opts = {}) {
     foot.className = ''; foot.innerHTML = '';
     main.scrollTop = 0;
     const label = item.label ? item.label : item.bloc ? `Bloc Python : ${PALIERS[item.step]}` : item.type === 'game' ? 'Mini-jeu' : item.type === 'open' ? 'Réponse rédigée' : item.type === 'multi' ? 'Calcul en étapes' : item.u?.startsWith('e_') ? 'Économétrie' : item.u?.startsWith('m_') ? 'Macro et micro' : { fin: 'Finance', py: 'Python', quant: 'Probas et stats', logic: 'Brainteaser' }[item.dom];
-    const head = `<div class="meta"><span class="tag ${item.dom}">${label}</span><span class="diff" aria-label="Difficulté ${item.d} sur 6">${'<b></b>'.repeat(item.d)}${'<i></i>'.repeat(6 - item.d)}</span></div>`;
+    const head = `<div class="meta"><span class="tag ${item.dom}">${label}</span>${badge(item)}<span class="diff" aria-label="Difficulté ${item.d} sur 6">${'<b></b>'.repeat(item.d)}${'<i></i>'.repeat(6 - item.d)}</span></div>`;
     let body = '';
     if (item.type === 'mcq') {
       const order = store.shuffle(item.o.map((_, k) => k));
       body = `<h2>${md(item.q)}</h2>${sortieHTML(item)}
         <div class="opts">${order.map(k => `<button class="opt ${item.kind === 'out' ? 'mono' : ''}" data-k="${k}">${item.kind === 'out' ? esc(item.o[k]) : md(item.o[k])}</button>`).join('')}</div>`;
     } else if (item.type === 'num') {
-      body = `<h2>${md(item.q)}</h2>${sortieHTML(item)}<form class="numform"><button type="button" class="pm" aria-label="Changer le signe">±</button>
+      body = `<h2>${md(item.q)}</h2>${sortieHTML(item)}${marge(item)}<form class="numform"><button type="button" class="pm" aria-label="Changer le signe">±</button>
         <input inputmode="decimal" autocomplete="off" placeholder="Ta réponse" aria-label="Ta réponse"><span>${item.unit || ''}</span><button class="btn">Valider</button></form>`;
     } else if (item.type === 'bug') {
       body = `<h2>${md(item.t)} : touche la ligne qui cloche.</h2><div class="buglines">${item.code.map((l, k) => `<button data-k="${k}"><em>${k + 1}</em>${esc(l) || '&nbsp;'}</button>`).join('')}</div>`;
@@ -88,6 +92,10 @@ export function runSession(items, opts = {}) {
     const skip = item.type === 'code' ? 'Voir la solution' : item.type === 'game' ? 'Passer le jeu' : 'Je ne sais pas';
     foot.innerHTML = `${item.h && item.type !== 'code' ? '<button class="link hint">Indice</button>' : '<span></span>'}<button class="link skip">${skip}</button>`;
     $('.skip', foot).onclick = () => item.type === 'game' ? pass() : resolve(false, true);
+    if (aCalculer(item) && !deTete(item) && !opts.next) {
+      $('.skip', foot).insertAdjacentHTML('beforebegin', '<button class="link later">Pas de calculatrice : passer</button>');
+      $('.later', foot).onclick = () => { sound('next'); pass(); };
+    }
     $$('.hint', el).forEach(b => b.onclick = () => toast(md(item.h)));
 
     if (item.type === 'mcq') $$('.opt', main).forEach(b => b.onclick = () => {

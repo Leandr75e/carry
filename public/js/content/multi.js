@@ -77,6 +77,22 @@ export const MULTI_GEN = [
       step('Gain de chaque entreprise, en % ?', each, '%', .006, `(${f(gain)} − ${f(fee)}) / 2 = ${f(each)} %`),
       step('Taux fixe net payé par B, en % ?', taux, '%', .006, `${f(fb)} − ${f(each)} = ${f(taux)} %`)]);
   },
+  () => {
+    const K1 = ri(80, 100, 5), K2 = K1 + pick([10, 20]), c1 = ri(8, 12), c2 = c1 - ri(2, 7), net = c1 - c2;
+    return multi('d_strat', 3, 'm_spread', { K1, K2, c1, c2 },
+      `Bull spread : tu achètes le call **${K1}** à **${c1} €** et tu vends le call **${K2}** à **${c2} €**.`, [
+      step('Coût net du montage, en € ?', net, '€', .01, `${c1} − ${c2} = ${net} €`),
+      step("Gain maximal à l'échéance, en € ?", K2 - K1 - net, '€', .01, `(${K2} − ${K1}) − ${net} = ${K2 - K1 - net} €`),
+      step('Point mort, en € ?', K1 + net, '€', .01, `${K1} + ${net} = ${K1 + net} €`)]);
+  },
+  () => {
+    const n = ri(2, 20) * 100, d0 = ri(3, 6) / 10, d1 = Math.round((d0 + ri(1, 3) / 10) * 10) / 10;
+    return multi('d_greeks', 3, 'm_hedgedelta', { n, d0, d1 },
+      `Tu as vendu **${f(n)} calls** de delta **${f(d0)}** (quotité 1) et tu veux rester delta-neutre.`, [
+      step("Combien d'actions acheter au départ ?", n * d0, 'actions', .5, `${f(n)} × ${f(d0)} = ${f(n * d0)}`),
+      step(`Le cours monte, le delta passe à ${f(d1)}. Combien d'actions acheter en plus ?`, n * (d1 - d0), 'actions', .5, `${f(n)} × (${f(d1)} − ${f(d0)}) = ${f(n * (d1 - d0))}`),
+      step('Avec ce delta, le cours monte encore de 1 €. Gain sur tes actions, en € ?', n * d1, '€', .5, `${f(n * d1)} actions × 1 € = ${f(n * d1)} €`)]);
+  },
 ];
 
 export const multiItem = (filter = () => true) => {

@@ -8,6 +8,7 @@ import { CALCULS } from './content/calcul.js';
 import { PROBAS } from './content/probas.js';
 import { unlocked } from './arcade/catalog.js';
 import { alternate } from './mix.js';
+import { sansCalculette } from './effort.js';
 
 export const LENGTHS = [5, 15, 30];
 // fix : bug à repérer ou lignes à remettre en ordre ; bloc : un bloc Python, au palier atteint
@@ -21,11 +22,12 @@ const isDeriv = it => !!it.u?.startsWith('d_');
 const isEco = it => !!it.u?.startsWith('e_');
 const isMacro = it => !!it.u?.startsWith('m_');
 
-export function gameStep(rnd = Math.random) {
+export function gameStep(rnd = Math.random, garder = () => true) {
   const a = store.state().arcade, open = [];
   for (const game of GAMES) for (const level of [1, 2, 3])
     if (unlocked(a, game, level) && (a[`${game}:${level}`] || 0) < 3) { open.push({ game, level }); break; }
-  const g = open.length ? open[Math.floor(rnd() * open.length)] : { game: GAMES[Math.floor(rnd() * GAMES.length)], level: 3 };
+  const ok = open.filter(o => garder(o.game)), jeux = GAMES.filter(garder);
+  const g = ok.length ? ok[Math.floor(rnd() * ok.length)] : { game: jeux[Math.floor(rnd() * jeux.length)], level: 3 };
   return { type: 'game', dom: 'fin', d: 3, id: 'gen', ...g };
 }
 
@@ -75,7 +77,8 @@ export function composeSession(minutes, goal = '') {
 }
 
 /* La séance du jour : 6 exercices, 4 à 5 minutes, relançable. Un seul exercice long,
-   qui change à chaque séance, comme la place finance / éco / probas. */
+   qui change à chaque séance, comme la place finance / éco / probas.
+   Tout se fait sans calculatrice : elle sert dans les transports. */
 export const TAILLE = 6;
 const GROS = ['game', 'bloc', 'multi', 'open'];
 const RAPIDE = ['mcq', 'num', 'bug', 'order'];
@@ -84,12 +87,18 @@ export function composeDaily(rnd = Math.random, tour = 0) {
   const near = it => it.d <= Math.round((rating[it.dom] - 700) / 150) + 1;
   const au = a => a[Math.floor(rnd() * a.length)];
   const prendre = filter => {
-    const [it] = store.pickItems(i => !taken.has(i.id) && RAPIDE.includes(i.type) && filter(i), 1);
+    const [it] = store.pickItems(i => !taken.has(i.id) && RAPIDE.includes(i.type) && sansCalculette(i) && filter(i), 1);
     if (it) taken.add(it.id);
-    return it || generate(near);
+    return it || generate(i => sansCalculette(i) && near(i));
   };
-  const calc = (bank, label) => { const c = au(bank); return { ...c.gen(rnd), type: 'num', dom: c.dom || 'quant', d: c.d || 2, id: 'gen', label }; };
-  const gen = f => generate(i => f(i) && near(i)) || generate(f) || generate(() => true);
+  // on tire dans la banque jusqu'à tomber sur des chiffres faisables de tête
+  const calc = (bank, label) => {
+    for (;;) {
+      const c = au(bank), it = { ...c.gen(rnd), type: 'num', dom: c.dom || 'quant', d: c.d || 2, id: 'gen', label };
+      if (sansCalculette(it)) return it;
+    }
+  };
+  const gen = f => { const g = i => f(i) && sansCalculette(i); return generate(i => g(i) && near(i)) || generate(g); };
 
   // les dérivés à chaque séance : en question une fois sur deux, en calcul l'autre
   const deriv = tour % 2 ? gen(isDeriv) : prendre(i => i.type === 'mcq' && isDeriv(i));
@@ -106,7 +115,7 @@ export function composeDaily(rnd = Math.random, tour = 0) {
   ][tour % 7]();
   const legers = [deriv, logique, python, tournant];
   // une erreur arrivée à échéance prend la place d'un exercice du même domaine
-  const du = store.shuffle(store.dueReviews().filter(i => RAPIDE.includes(i.type) && !taken.has(i.id)))[0];
+  const du = store.shuffle(store.dueReviews().filter(i => RAPIDE.includes(i.type) && sansCalculette(i) && !taken.has(i.id)))[0];
   // sans jamais sortir les dérivés pour une erreur d'un autre sujet : à défaut, elle prend la place tournante
   if (du) legers[[3, 2, 1].find(i => legers[i].dom === du.dom) ?? (isDeriv(du) ? 0 : 3)] = du;
 
@@ -114,9 +123,10 @@ export function composeDaily(rnd = Math.random, tour = 0) {
   const type = GROS[tour % GROS.length];
   // écrire un bloc entier au téléphone prend trop de temps pour cette séance : il reste dans l'onglet Python
   if (type === 'bloc') gros = store.nextBlocs(8).find(b => b.step < 3);
-  if (type === 'multi') gros = multiItem(() => true);
+  if (type === 'multi') gros = multiItem(sansCalculette);
   if (type === 'open') gros = store.pickItems(i => i.type === 'open', 1)[0];
-  gros ||= gameStep(rnd);
+  // la chasse à l'arbitrage demande de multiplier des cours de change : pas ici
+  gros ||= gameStep(rnd, g => g !== 'arbitrage');
   // on commence par le calcul mental, le gros exercice arrive au milieu
   const melange = store.shuffle(legers);
   melange.splice(2, 0, gros);

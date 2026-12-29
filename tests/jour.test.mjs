@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { composeDaily, TAILLE } from '../public/js/compose.js';
+import { sansCalculette } from '../public/js/effort.js';
 import * as store from '../public/js/store.js';
 
 test('séance du jour : courte, les quatre domaines, jamais deux exercices longs', () => {
@@ -13,6 +14,8 @@ test('séance du jour : courte, les quatre domaines, jamais deux exercices longs
     assert.ok(l.some(i => i.u?.startsWith('d_')), `dérivés, tour ${tour}`);
     assert.ok(l.filter(i => ['game', 'multi', 'open', 'fill', 'code'].includes(i.type)).length <= 1);
     assert.ok(!l.some(i => i.type === 'code'), 'pas de bloc à écrire');
+    assert.ok(l.every(sansCalculette), `calculatrice demandée, tour ${tour}`);
+    assert.ok(!l.some(i => i.game === 'arbitrage'));
     const ids = l.filter(i => i.id !== 'gen').map(i => i.id);
     assert.equal(new Set(ids).size, ids.length);
     JSON.parse(JSON.stringify(l));

@@ -500,3 +500,9 @@ details.fourni summary{min-height:44px;display:flex;align-items:center;color:var
 .session.done>footer:not(.feedback){flex-direction:column;gap:12px}
 body:has(.overlay.done .encore) .toast{bottom:calc(var(--sab) + 164px)}
 .session.done>footer .encore{min-height:0;padding-block:11px}
+
+/* de tête ou calculatrice */
+.effort{margin:0 auto 0 8px;font:650 .74rem var(--body);padding:3px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.effort.tete{color:var(--up)}.effort.papier{color:var(--gold)}
+.marge{margin:0 0 12px;font-size:.85rem}
+.session footer .later{margin:0 auto}

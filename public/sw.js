@@ -1,6 +1,6 @@
 const V = 'carry-v2';
 const SHELL = ['/', 'css/app.css', 'manifest.webmanifest', 'icons/icon-192.png',
-  ...['app', 'store', 'pool', 'fx', 'session', 'games', 'editor', 'py', 'pyworker', 'placement', 'notify', 'options', 'mix', 'exam', 'compose', 'entretien', 'certif', 'certif-ui'].map(f => `js/${f}.js`),
+  ...['app', 'store', 'pool', 'fx', 'session', 'games', 'editor', 'py', 'pyworker', 'placement', 'notify', 'options', 'mix', 'exam', 'compose', 'effort', 'entretien', 'certif', 'certif-ui'].map(f => `js/${f}.js`),
   ...['models', 'catalog', 'algo', 'shell', 'options-games', 'desk-games', 'algo-game', 'career'].map(f => `js/arcade/${f}.js`),
   ...['fin', 'quant', 'python', 'code', 'brain', 'lessons', 'gen', 'deriv', 'open', 'multi', 'atelier', 'blocs', 'calcul', 'probas', 'marche', 'pitch', 'bilan', 'semaine', 'econo', 'macro', 'plus_fin', 'plus_deriv', 'plus_py', 'plus_brain', 'plus_gen', 'plus_open', 'amf', 'amf_q1', 'amf_q2', 'amf_q3', 'amf_q4'].map(f => `js/content/${f}.js`)];
 const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];

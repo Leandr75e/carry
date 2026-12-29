@@ -211,7 +211,12 @@ def m_swap(p):
     gain = (p['fb'] - p['fa']) - p['dVar']
     each = (gain - p['fee']) / 2
     return [gain, each, p['fb'] - each]
-M = dict(m_margin=m_margin, m_hedge=m_hedge, m_tree=m_tree, m_forward=m_forward, m_bs=m_bs, m_bond=m_bond, m_swap=m_swap)
+def m_spread(p):
+    net = p['c1'] - p['c2']
+    return [net, p['K2'] - p['K1'] - net, p['K1'] + net]
+def m_hedgedelta(p):
+    return [p['n'] * p['d0'], p['n'] * (p['d1'] - p['d0']), p['n'] * p['d1']]
+M = dict(m_spread=m_spread, m_hedgedelta=m_hedgedelta, m_margin=m_margin, m_hedge=m_hedge, m_tree=m_tree, m_forward=m_forward, m_bs=m_bs, m_bond=m_bond, m_swap=m_swap)
 js = "const m=await import('./public/js/content/multi.js');const out=[];for(const g of m.MULTI_GEN)for(let i=0;i<150;i++){const x=g();out.push([x.k,x.p,x.steps.map(s=>[s.a,s.tol])])}console.log(JSON.stringify(out))"
 seen = set()
 for k, p, steps in json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], cwd=root)):
